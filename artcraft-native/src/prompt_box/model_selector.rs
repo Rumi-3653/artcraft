@@ -8,6 +8,7 @@ use std::collections::HashMap;
 use egui::{Align2, Id, Order, Popup, Rect, Stroke, Ui, pos2, vec2};
 
 use crate::backend::providers::Provider;
+use crate::i18n::tr;
 use crate::models::{self, ModelInfo};
 use crate::prompt_box::pickers;
 use crate::theme;
@@ -37,7 +38,7 @@ pub fn model_selector(ui: &mut Ui, id: Id, models: &[ModelInfo], selected: Optio
       None => widgets::pill(ui, Leading::Icon(icons::Icon::Sparkles), label, open),
     }
   });
-  let resp = resp.inner.on_hover_text("Model");
+  let resp = resp.inner.on_hover_text(tr("Model"));
   let rows = Rows { id, selected, show_badges, providers };
   let mut picked = None;
   let hovered_family_id = id.with("family");
@@ -128,11 +129,12 @@ impl Rows<'_> {
     let tex = creator_icons::texture(ui.ctx(), &m.creator);
     let is_selected = self.selected.is_some_and(|s| s.id == m.id);
     let badges = if self.show_badges { capability_badges(m) } else { String::new() };
-    let subtitle = match (m.description.is_empty(), badges.is_empty()) {
+    let description = tr(&m.description);
+    let subtitle = match (description.is_empty(), badges.is_empty()) {
       (true, true) => None,
-      (false, true) => Some(m.description.clone()),
+      (false, true) => Some(description.to_owned()),
       (true, false) => Some(badges),
-      (false, false) => Some(format!("{} \u{b7} {badges}", m.description)),
+      (false, false) => Some(format!("{description} \u{b7} {badges}")),
     };
     let allowed = Provider::for_model(&m.id);
     let Some(picks) = self.providers.filter(|_| allowed.len() > 1) else {
@@ -201,13 +203,13 @@ fn provider_flyout(ui: &Ui, id: Id, row: Rect, allowed: &[Provider], current: Pr
 fn capability_badges(m: &ModelInfo) -> String {
   let mut badges = Vec::new();
   if m.sound_toggle {
-    badges.push("Audio Support");
+    badges.push(tr("Audio Support"));
   }
   if m.start_frame && m.end_frame {
-    badges.push("Start/End");
+    badges.push(tr("Start/End"));
   }
   if m.supports_reference_mode() {
-    badges.push("Reference");
+    badges.push(tr("Reference"));
   }
   badges.join(" \u{b7} ")
 }

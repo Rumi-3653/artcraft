@@ -4,6 +4,7 @@
 use egui::{Popup, PopupCloseBehavior};
 use egui::{Id, RectAlign, Response, Ui};
 
+use crate::i18n::tr;
 use crate::theme;
 use crate::ui::icons::Icon;
 use crate::ui::widgets::{self, Leading, RowLead};
@@ -59,7 +60,7 @@ pub fn option_picker<T: Clone + PartialEq>(ui: &mut Ui, id: Id, trigger: Trigger
     Trigger::Pill(lead) => widgets::pill(ui, lead, label, open),
     Trigger::Ghost(icon) => widgets::ghost(ui, icon, Some(label), tooltip, open),
   });
-  let resp = resp.inner.on_hover_text(tooltip);
+  let resp = resp.inner.on_hover_text(tr(tooltip));
   let mut picked = None;
   popover(&resp, popup_id, |ui| {
     ui.set_min_width(180.0);
@@ -94,7 +95,7 @@ pub fn popover(anchor: &Response, popup_id: Id, content: impl FnOnce(&mut Ui)) {
 pub fn popover_pill(ui: &mut Ui, id: Id, lead: Leading<'_>, label: &str, tooltip: &str, content: impl FnOnce(&mut Ui)) {
   let popup_id = ui.make_persistent_id(id).with("popup");
   let open = Popup::is_id_open(ui.ctx(), popup_id);
-  let resp = ui.push_id(id, |ui| widgets::pill(ui, lead, label, open)).inner.on_hover_text(tooltip);
+  let resp = ui.push_id(id, |ui| widgets::pill(ui, lead, label, open)).inner.on_hover_text(tr(tooltip));
   popover(&resp, popup_id, content);
 }
 
@@ -128,6 +129,6 @@ pub fn duration_picker(ui: &mut Ui, id: Id, current: u32, min: u32, max: u32) ->
 
 /// An on/off toolbar toggle (sound): a pill that's highlighted while on.
 pub fn toggle(ui: &mut Ui, id: Id, icon: Icon, label: &str, on: bool, tooltip: &str) -> bool {
-  let resp = ui.push_id(id, |ui| widgets::pill(ui, Leading::Icon(icon), label, on)).inner.on_hover_text(tooltip);
+  let resp = ui.push_id(id, |ui| widgets::pill(ui, Leading::Icon(icon), label, on)).inner.on_hover_text(tr(tooltip));
   resp.clicked()
 }

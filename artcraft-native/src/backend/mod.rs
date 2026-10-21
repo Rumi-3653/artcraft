@@ -38,6 +38,7 @@ use serde_json::{Map, Value};
 use tokens::tokens::media_files::MediaFileToken;
 
 use crate::feed::types::MediaKind;
+use crate::i18n::trf;
 use crate::models::{self, ModelInfo};
 use providers::Provider;
 use providers::accounts::ProviderAccounts;
@@ -253,7 +254,7 @@ impl Backend {
         Err(err) => {
           warn!("Session check failed: {err}");
           let _ = tx.send(Event::Session(None));
-          let _ = tx.send(Event::Toast { error: true, message: format!("Couldn't reach ArtCraft: {err}") });
+          let _ = tx.send(Event::Toast { error: true, message: trf("Couldn't reach ArtCraft: {0}", &[&err]) });
         },
       }
     });
@@ -497,7 +498,7 @@ impl Backend {
     let accounts = self.accounts.clone();
     self.spawn(move |tx| async move {
       if let Err(err) = accounts.midjourney.save_login(cookies).await {
-        let _ = tx.send(Event::Toast { error: true, message: format!("Couldn't save the Midjourney login: {err}") });
+        let _ = tx.send(Event::Toast { error: true, message: trf("Couldn't save the Midjourney login: {0}", &[&err]) });
       }
       let _ = tx.send(Event::ProviderAccountsChanged);
     });
@@ -507,7 +508,7 @@ impl Backend {
     let accounts = self.accounts.clone();
     self.spawn(move |tx| async move {
       if let Err(err) = accounts.midjourney.clear_credentials().await {
-        let _ = tx.send(Event::Toast { error: true, message: format!("Couldn't disconnect Midjourney: {err}") });
+        let _ = tx.send(Event::Toast { error: true, message: trf("Couldn't disconnect Midjourney: {0}", &[&err]) });
       }
       let _ = tx.send(Event::ProviderAccountsChanged);
     });
@@ -673,7 +674,7 @@ impl Backend {
           let _ = tx.send(Event::CharacterChanged);
         },
         Err(err) => {
-          let _ = tx.send(Event::Toast { error: true, message: format!("Failed to update character: {err}") });
+          let _ = tx.send(Event::Toast { error: true, message: trf("Failed to update character: {0}", &[&err]) });
         },
       }
     });
@@ -685,11 +686,11 @@ impl Backend {
     self.spawn(move |tx| async move {
       match api.request_json::<Value>(reqwest::Method::DELETE, &format!("/v1/character/{token}"), None).await {
         Ok(_) => {
-          let _ = tx.send(Event::Toast { error: false, message: format!("Character \"{name}\" deleted") });
+          let _ = tx.send(Event::Toast { error: false, message: trf("Character \"{0}\" deleted", &[&name]) });
           let _ = tx.send(Event::CharacterChanged);
         },
         Err(err) => {
-          let _ = tx.send(Event::Toast { error: true, message: format!("Failed to delete character: {err}") });
+          let _ = tx.send(Event::Toast { error: true, message: trf("Failed to delete character: {0}", &[&err]) });
         },
       }
     });
@@ -704,7 +705,7 @@ impl Backend {
           let _ = tx.send(Event::Toast { error: false, message: "File deleted.".to_owned() });
         },
         Err(err) => {
-          let _ = tx.send(Event::Toast { error: true, message: format!("Couldn't delete: {}", api_message(&err)) });
+          let _ = tx.send(Event::Toast { error: true, message: trf("Couldn't delete: {0}", &[&api_message(&err)]) });
         },
       }
     });
@@ -724,7 +725,7 @@ impl Backend {
           let _ = tx.send(Event::Saved(path));
         },
         Err(err) => {
-          let _ = tx.send(Event::Toast { error: true, message: format!("File download failed: {err}") });
+          let _ = tx.send(Event::Toast { error: true, message: trf("File download failed: {0}", &[&err]) });
         },
       }
     });

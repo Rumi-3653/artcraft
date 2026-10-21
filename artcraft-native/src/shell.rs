@@ -4,6 +4,7 @@
 use egui::{Align2, Color32, FontId, Id, Rect, Sense, Stroke, Ui, pos2, vec2};
 
 use crate::feed::grid::ViewMode;
+use crate::i18n::{tr, trf};
 use crate::theme;
 use crate::ui::icons::{self, Icon};
 use crate::ui::{widgets, window};
@@ -154,7 +155,7 @@ pub fn titlebar(ui: &mut Ui, account: &Account<'_>, mark: &egui::TextureHandle) 
     ui.painter().rect_filled(mark_rect, theme::RADIUS, theme::WASH);
   }
   ui.painter().image(mark.id(), Rect::from_center_size(mark_rect.center(), vec2(18.0, 16.0)), Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)), theme::ACCENT);
-  if mark_resp.on_hover_text("Home").on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
+  if mark_resp.on_hover_text(tr("Home")).on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
     action = Some(ShellAction::Navigate(Page::Home));
   }
   if widgets::ghost(ui, Icon::PanelLeft, None, "Toggle Sidebar", false).clicked() {
@@ -251,7 +252,7 @@ fn nav_row(ui: &mut Ui, page: Page, selected: bool) -> bool {
   let ink = if ready { ink } else { theme::fade(ink, 0.7) };
   icons::paint(p, Rect::from_center_size(pos2(rect.left() + 16.0, rect.center().y), vec2(15.0, 15.0)), page.icon(), ink);
   let font = FontId::new(14.0, if selected { theme::medium() } else { egui::FontFamily::Proportional });
-  p.text(pos2(rect.left() + 32.0, rect.center().y), Align2::LEFT_CENTER, page.label(), font, ink);
+  p.text(pos2(rect.left() + 32.0, rect.center().y), Align2::LEFT_CENTER, tr(page.label()), font, ink);
   if !ready {
     widgets::badge(p, ui, pos2(rect.right() - 6.0, rect.center().y), "Soon", theme::FAINT);
   }
@@ -267,7 +268,7 @@ fn link_row(ui: &mut Ui, label: &str, icon: Icon) -> bool {
   }
   let ink = if hovered { Color32::WHITE } else { theme::SIDEBAR_INK };
   icons::paint(p, Rect::from_center_size(pos2(rect.left() + 16.0, rect.center().y), vec2(15.0, 15.0)), icon, ink);
-  p.text(pos2(rect.left() + 32.0, rect.center().y), Align2::LEFT_CENTER, label, FontId::new(14.0, egui::FontFamily::Proportional), ink);
+  p.text(pos2(rect.left() + 32.0, rect.center().y), Align2::LEFT_CENTER, tr(label), FontId::new(14.0, egui::FontFamily::Proportional), ink);
   icons::paint(p, Rect::from_center_size(pos2(rect.right() - 12.0, rect.center().y), vec2(11.0, 11.0)), Icon::ExternalLink, theme::FAINT);
   resp.on_hover_cursor(egui::CursorIcon::PointingHand).clicked()
 }
@@ -282,10 +283,10 @@ fn account_row(ui: &mut Ui, name: &str, credits: Option<u64>) -> egui::Response 
   let initial = name.chars().next().map(|c| c.to_uppercase().to_string()).unwrap_or_default();
   p.text(avatar.center(), Align2::CENTER_CENTER, initial, FontId::new(13.0, theme::semibold()), Color32::WHITE);
   p.text(pos2(avatar.right() + 10.0, rect.center().y - 8.0), Align2::LEFT_CENTER, name, FontId::new(13.5, theme::medium()), theme::INK);
-  let sub = credits.map_or_else(|| "Account".to_owned(), |c| format!("{} credits", group_thousands(c)));
+  let sub = credits.map_or_else(|| tr("Account").to_owned(), |c| trf("{0} credits", &[&group_thousands(c)]));
   p.text(pos2(avatar.right() + 10.0, rect.center().y + 9.0), Align2::LEFT_CENTER, sub, FontId::new(11.5, egui::FontFamily::Proportional), theme::MUTED);
   icons::paint(p, Rect::from_center_size(pos2(rect.right() - 16.0, rect.center().y), vec2(14.0, 14.0)), Icon::Settings, theme::DIM);
-  resp.on_hover_cursor(egui::CursorIcon::PointingHand).on_hover_text("Settings")
+  resp.on_hover_cursor(egui::CursorIcon::PointingHand).on_hover_text(tr("Settings"))
 }
 
 /// The feed toggles a page's header shows.
@@ -340,11 +341,11 @@ fn credits_pill(ui: &mut Ui, credits: u64) -> egui::Response {
   ui.painter().rect(rect, theme::RADIUS, if hovered { theme::WASH_HOVER } else { theme::WASH }, theme::hairline(), egui::StrokeKind::Inside);
   icons::paint(ui.painter(), Rect::from_center_size(pos2(rect.left() + 16.0, rect.center().y), vec2(14.0, 14.0)), Icon::Coins, theme::INK);
   ui.painter().galley(pos2(rect.left() + 28.0, rect.center().y - galley.size().y / 2.0), galley, theme::INK);
-  resp.on_hover_text("Your credit balance \u{b7} Buy credits").on_hover_cursor(egui::CursorIcon::PointingHand)
+  resp.on_hover_text(tr("Your credit balance \u{b7} Buy credits")).on_hover_cursor(egui::CursorIcon::PointingHand)
 }
 
 fn account_menu(ui: &mut Ui, account: &Account<'_>) -> Option<ShellAction> {
-  let name = account.display_name.or(account.username).unwrap_or("Account");
+  let name = account.display_name.or(account.username).unwrap_or(tr("Account"));
   let (rect, resp) = ui.allocate_exact_size(vec2(30.0, 30.0), Sense::click());
   ui.painter().circle(rect.center(), 15.0, theme::ACCENT, Stroke::new(if resp.hovered() { 2.0 } else { 0.0 }, Color32::WHITE));
   let initial = name.chars().next().map(|c| c.to_uppercase().to_string()).unwrap_or_default();
@@ -383,7 +384,7 @@ fn segmented(ui: &mut Ui, buttons: &[(Icon, &str, bool)]) -> Option<usize> {
   let mut clicked = None;
   for (i, (icon, tip, active)) in buttons.iter().enumerate() {
     let b = Rect::from_min_size(pos2(rect.left() + 3.0 + 26.0 * i as f32, rect.top() + 3.0), vec2(24.0, 24.0));
-    let resp = ui.interact(b, Id::new(("segmented", *tip)), Sense::click()).on_hover_text(*tip).on_hover_cursor(egui::CursorIcon::PointingHand);
+    let resp = ui.interact(b, Id::new(("segmented", *tip)), Sense::click()).on_hover_text(tr(tip)).on_hover_cursor(egui::CursorIcon::PointingHand);
     if *active || resp.hovered() {
       ui.painter().rect_filled(b, theme::RADIUS, theme::WASH_HOVER);
     }

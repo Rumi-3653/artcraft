@@ -13,6 +13,8 @@ use log::warn;
 use rodio::{Decoder, OutputStream, OutputStreamHandle, Sink, Source};
 use tokio::sync::Semaphore;
 
+use crate::i18n::trf;
+
 /// The webapp's reference preview volume.
 const PREVIEW_VOLUME: f32 = 0.2;
 /// Peaks kept per waveform (resampled to however many bars are drawn).
@@ -200,7 +202,7 @@ impl AudioPlayer {
           if let Err(err) = bytes.and_then(|b| self.play_bytes(b, volume, start_at)) {
             warn!("Audio playback failed: {err}");
             self.current = None;
-            error = Some(format!("Couldn't play the audio: {err}"));
+            error = Some(trf("Couldn't play the audio: {0}", &[&err]));
           }
         },
       }

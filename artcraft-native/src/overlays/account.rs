@@ -2,6 +2,7 @@
 
 use egui::{Color32, Id, Sense, Stroke, Ui, pos2, vec2};
 
+use crate::i18n::{self, Language, tr, trf};
 use crate::overlays::providers::{AccountAction, AccountsView, accounts_section};
 use crate::shell::{WEB_APP_URL, group_thousands};
 use crate::theme;
@@ -39,7 +40,7 @@ impl LoginDialog {
         });
       });
       ui.add_space(4.0);
-      ui.label(egui::RichText::new("Use your ArtCraft account to generate images and videos.").color(theme::MUTED));
+      ui.label(egui::RichText::new(tr("Use your ArtCraft account to generate images and videos.")).color(theme::MUTED));
       ui.add_space(16.0);
       let width = ui.available_width();
       match &self.device {
@@ -48,7 +49,7 @@ impl LoginDialog {
           ui.add_space(6.0);
           ui.label(egui::RichText::new(code).size(28.0).family(theme::mono_bold()).color(theme::INK).extra_letter_spacing(4.0));
           ui.add_space(6.0);
-          ui.label(egui::RichText::new("Approve the sign-in in your browser and check the code matches. This window updates by itself.").color(theme::MUTED));
+          ui.label(egui::RichText::new(tr("Approve the sign-in in your browser and check the code matches. This window updates by itself.")).color(theme::MUTED));
           ui.add_space(10.0);
           ui.horizontal(|ui| {
             if widgets::button(ui, Some(Icon::ExternalLink), "Open page again", widgets::Kind::Secondary, 0.0, theme::CONTROL_H).clicked() {
@@ -84,7 +85,7 @@ impl LoginDialog {
       }
       if let Some(error) = &self.error {
         ui.add_space(10.0);
-        ui.label(egui::RichText::new(error).color(theme::BAD));
+        ui.label(egui::RichText::new(tr(error)).color(theme::BAD));
       }
       ui.add_space(16.0);
       ui.horizontal(|ui| {
@@ -109,9 +110,10 @@ pub enum SettingsAction {
   Account(AccountAction),
 }
 
-/// The settings dialog (Settings → Misc and Accounts in the webapp). `fal_key` is the key being
-/// typed.
-pub fn settings_dialog(ctx: &egui::Context, enter_to_generate: &mut bool, username: Option<&str>, credits: Option<u64>, accounts: &AccountsView, fal_key: &mut String, data_root: &std::path::Path) -> Option<SettingsAction> {
+/// The settings dialog (Settings → Misc and Accounts in the webapp). `language` is the saved
+/// interface language; `fal_key` is the key being typed.
+#[allow(clippy::too_many_arguments)]
+pub fn settings_dialog(ctx: &egui::Context, enter_to_generate: &mut bool, language: &mut Language, username: Option<&str>, credits: Option<u64>, accounts: &AccountsView, fal_key: &mut String, data_root: &std::path::Path) -> Option<SettingsAction> {
   let mut action = None;
   let close = widgets::modal(ctx, Id::new("settings"), 520.0, |ui| {
     ui.horizontal(|ui| {
@@ -128,12 +130,27 @@ pub fn settings_dialog(ctx: &egui::Context, enter_to_generate: &mut bool, userna
     ui.horizontal(|ui| {
       ui.vertical(|ui| {
         ui.set_width(400.0);
-        ui.label(egui::RichText::new("Enter to generate").size(14.0).family(theme::medium()));
-        ui.label(egui::RichText::new("When on, pressing Enter submits the prompt and Shift+Enter adds a new line. When off (default), both Enter and Shift+Enter add a new line - use only the button to submit.").size(12.5).color(theme::MUTED));
+        ui.label(egui::RichText::new(tr("Enter to generate")).size(14.0).family(theme::medium()));
+        ui.label(egui::RichText::new(tr("When on, pressing Enter submits the prompt and Shift+Enter adds a new line. When off (default), both Enter and Shift+Enter add a new line - use only the button to submit.")).size(12.5).color(theme::MUTED));
       });
       ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
         if switch(ui, *enter_to_generate).clicked() {
           *enter_to_generate = !*enter_to_generate;
+        }
+      });
+    });
+    ui.add_space(12.0);
+    ui.horizontal(|ui| {
+      ui.vertical(|ui| {
+        ui.set_width(300.0);
+        // Both languages, so it can be found whichever one is showing.
+        ui.label(egui::RichText::new("語言 Language").size(14.0).family(theme::medium()));
+        ui.label(egui::RichText::new(tr("The interface language. It switches right away.")).size(12.5).color(theme::MUTED));
+      });
+      ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+        if let Some(picked) = language_switch(ui, i18n::language()) {
+          *language = picked;
+          i18n::set_language(picked);
         }
       });
     });
@@ -142,9 +159,9 @@ pub fn settings_dialog(ctx: &egui::Context, enter_to_generate: &mut bool, userna
     ui.add_space(6.0);
     match username {
       Some(user) => {
-        ui.label(egui::RichText::new(format!("Signed in as @{user}")).size(14.0));
+        ui.label(egui::RichText::new(trf("Signed in as @{0}", &[&user])).size(14.0));
         if let Some(c) = credits {
-          ui.label(egui::RichText::new(format!("{} credits", group_thousands(c))).size(12.5).color(theme::MUTED));
+          ui.label(egui::RichText::new(trf("{0} credits", &[&group_thousands(c)])).size(12.5).color(theme::MUTED));
         }
         ui.add_space(8.0);
         ui.horizontal(|ui| {
@@ -171,7 +188,7 @@ pub fn settings_dialog(ctx: &egui::Context, enter_to_generate: &mut bool, userna
     ui.add_space(18.0);
     widgets::hud(ui, "About", theme::FAINT);
     ui.add_space(6.0);
-    ui.label(egui::RichText::new(format!("ArtCraft native {}", env!("CARGO_PKG_VERSION"))).size(13.0).color(theme::MUTED));
+    ui.label(egui::RichText::new(trf("ArtCraft native {0}", &[&env!("CARGO_PKG_VERSION")])).size(13.0).color(theme::MUTED));
     if widgets::button(ui, Some(Icon::Folder), "Open data folder", widgets::Kind::Secondary, 0.0, theme::CONTROL_H).clicked() {
       if let Err(err) = open::that(data_root) {
         log::warn!("Couldn't open {}: {err}", data_root.display());
@@ -188,7 +205,22 @@ pub fn settings_dialog(ctx: &egui::Context, enter_to_generate: &mut bool, userna
 pub(crate) fn text_field(ui: &mut Ui, value: &mut String, password: bool, hint: &str) -> egui::Response {
   let id = ui.next_auto_id();
   let focused = ui.memory(|m| m.has_focus(id));
-  egui::Frame::new().fill(theme::SUNKEN).stroke(Stroke::new(1.0, if focused { theme::ACCENT } else { theme::LINE })).corner_radius(theme::RADIUS).inner_margin(egui::Margin::symmetric(10, 8)).show(ui, |ui| ui.add(egui::TextEdit::singleline(value).id(id).password(password).frame(egui::Frame::NONE).desired_width(f32::INFINITY).hint_text(egui::RichText::new(hint).color(theme::FAINT)))).inner
+  egui::Frame::new().fill(theme::SUNKEN).stroke(Stroke::new(1.0, if focused { theme::ACCENT } else { theme::LINE })).corner_radius(theme::RADIUS).inner_margin(egui::Margin::symmetric(10, 8)).show(ui, |ui| ui.add(egui::TextEdit::singleline(value).id(id).password(password).frame(egui::Frame::NONE).desired_width(f32::INFINITY).hint_text(egui::RichText::new(tr(hint)).color(theme::FAINT)))).inner
+}
+
+/// The language choice: 繁體中文 and English as pills, a check on the current one. Returns a newly
+/// picked language.
+fn language_switch(ui: &mut Ui, current: Language) -> Option<Language> {
+  let mut picked = None;
+  // Right to left: English first, so 繁體中文 ends up on the left.
+  for language in [Language::En, Language::ZhTw] {
+    let selected = language == current;
+    let lead = if selected { widgets::Leading::Icon(Icon::Check) } else { widgets::Leading::None };
+    if widgets::pill(ui, lead, language.native_name(), selected).clicked() && !selected {
+      picked = Some(language);
+    }
+  }
+  picked
 }
 
 /// An on/off switch.

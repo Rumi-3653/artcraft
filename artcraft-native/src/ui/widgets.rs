@@ -5,13 +5,14 @@ use std::sync::Arc;
 
 use egui::{Align2, Color32, CornerRadius, FontId, Frame, Galley, Margin, Painter, Rect, Response, Sense, Stroke, Ui, pos2, vec2};
 
+use crate::i18n::tr;
 use crate::theme;
 use crate::ui::icons::{self, Icon};
 
-/// `text` laid out upper case in `family`, `spacing` points between letters.
+/// `text`, translated, laid out upper case in `family`, `spacing` points between letters.
 pub fn caps(ui: &Ui, text: &str, size: f32, family: egui::FontFamily, spacing: f32, color: Color32) -> Arc<Galley> {
   let format = egui::TextFormat { font_id: FontId::new(size, family), color, extra_letter_spacing: spacing, ..Default::default() };
-  ui.painter().layout_job(egui::text::LayoutJob::single_section(text.to_uppercase(), format))
+  ui.painter().layout_job(egui::text::LayoutJob::single_section(tr(text).to_uppercase(), format))
 }
 
 /// A `.hud-label`: 11 px Geist Mono, upper case, widely spaced.
@@ -19,7 +20,7 @@ pub fn hud(ui: &mut Ui, text: &str, color: Color32) -> Response {
   let galley = caps(ui, text, theme::HUD_SIZE, theme::mono(), theme::HUD_SPACING, color);
   let (rect, resp) = ui.allocate_exact_size(galley.size(), Sense::hover());
   ui.painter().galley(rect.min, galley, color);
-  resp.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Label, true, text));
+  resp.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Label, true, tr(text)));
   resp
 }
 
@@ -56,6 +57,7 @@ pub enum Leading<'a> {
 /// A toolbar pill (`bg-ui-controls border-white/15 rounded-[3px] px-3 py-1.5 text-sm font-medium`),
 /// as used for the model, aspect ratio, resolution and duration pickers.
 pub fn pill(ui: &mut Ui, leading: Leading<'_>, label: &str, open: bool) -> Response {
+  let label = tr(label);
   let enabled = ui.is_enabled();
   let font = FontId::new(14.0, theme::medium());
   let galley = ui.painter().layout_no_wrap(label.to_owned(), font, theme::INK);
@@ -104,8 +106,9 @@ pub fn pill(ui: &mut Ui, leading: Leading<'_>, label: &str, open: bool) -> Respo
 /// A transparent toolbar button with an icon and an optional trailing label
 /// (`text-base-fg/50`, `hover:bg-white/5`): the count picker and clear-all.
 pub fn ghost(ui: &mut Ui, icon: Icon, label: Option<&str>, tip: &str, active: bool) -> Response {
+  let tip = tr(tip);
   let enabled = ui.is_enabled();
-  let galley = label.map(|l| ui.painter().layout_no_wrap(l.to_owned(), FontId::new(14.0, theme::medium()), theme::INK));
+  let galley = label.map(|l| ui.painter().layout_no_wrap(tr(l).to_owned(), FontId::new(14.0, theme::medium()), theme::INK));
   let w = match &galley {
     Some(g) => 10.0 + 15.0 + 6.0 + g.size().x + 10.0,
     None => 36.0,
@@ -140,6 +143,7 @@ pub fn ghost(ui: &mut Ui, icon: Icon, label: Option<&str>, tip: &str, active: bo
 
 /// A small square icon button for overlays (`h-7 w-7`, `hover:bg-white/15`).
 pub fn overlay_icon(ui: &mut Ui, icon: Icon, tip: &str) -> Response {
+  let tip = tr(tip);
   let (rect, resp) = ui.allocate_exact_size(vec2(28.0, 28.0), Sense::click());
   let hovered = resp.hovered();
   if hovered {
@@ -153,6 +157,7 @@ pub fn overlay_icon(ui: &mut Ui, icon: Icon, tip: &str) -> Response {
 
 /// The round blue generate button (`GenerateIconButton`): an up arrow, a spinner while `loading`.
 pub fn generate_button(ui: &mut Ui, enabled: bool, loading: bool, tip: &str) -> Response {
+  let tip = tr(tip);
   let (rect, resp) = ui.allocate_exact_size(vec2(36.0, 36.0), if enabled { Sense::click() } else { Sense::hover() });
   let hovered = resp.hovered() && enabled;
   let fill = match (enabled, hovered) {
@@ -168,7 +173,7 @@ pub fn generate_button(ui: &mut Ui, enabled: bool, loading: bool, tip: &str) -> 
   } else {
     icons::paint(ui.painter(), inner, Icon::ArrowUp, ink);
   }
-  resp.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, enabled, "Generate"));
+  resp.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, enabled, tr("Generate")));
   let resp = resp.on_hover_text(tip);
   if enabled {
     resp.on_hover_cursor(egui::CursorIcon::PointingHand)
@@ -216,7 +221,7 @@ pub fn button(ui: &mut Ui, icon: Option<Icon>, text: &str, kind: Kind, width: f3
     x += icon_w;
   }
   p.galley_with_override_text_color(pos2(x, rect.center().y - galley.size().y / 2.0), galley, dim(ink));
-  resp.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, enabled, text));
+  resp.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, enabled, tr(text)));
   if enabled {
     resp.on_hover_cursor(egui::CursorIcon::PointingHand)
   } else {
@@ -259,6 +264,7 @@ pub enum RowLead<'a> {
 /// One option in a popover: a lead, a title, an optional muted subtitle, and a check when
 /// `selected` (or a chevron when `submenu`). Highlights on hover or when `highlighted`.
 pub fn menu_row(ui: &mut Ui, lead: RowLead<'_>, title: &str, subtitle: Option<&str>, selected: bool, submenu: bool, highlighted: bool) -> Response {
+  let (title, subtitle) = (tr(title), subtitle.map(tr));
   let enabled = ui.is_enabled();
   let h = if subtitle.is_some() { 48.0 } else { 34.0 };
   let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width(), h), Sense::click());
@@ -330,9 +336,10 @@ pub fn progress_bar(painter: &Painter, rect: Rect, fraction: f32) {
   painter.rect_filled(fill, CornerRadius::same(2), theme::ACCENT_400);
 }
 
-/// A heading in the display face (Archivo 620, tracked in like the site's `tracking-[-0.03em]`).
+/// A heading in the display face (Archivo 620, tracked in like the site's `tracking-[-0.03em]`),
+/// translated.
 pub fn heading(text: &str, size: f32) -> egui::RichText {
-  egui::RichText::new(text).size(size).family(theme::display()).color(theme::INK).extra_letter_spacing(-0.03 * size)
+  egui::RichText::new(tr(text)).size(size).family(theme::display()).color(theme::INK).extra_letter_spacing(-0.03 * size)
 }
 
 /// A square modal on the panel surface with a dimmed backdrop. Returns whether it asked to close
@@ -348,7 +355,7 @@ pub fn modal(ctx: &egui::Context, id: egui::Id, width: f32, content: impl FnOnce
 
 /// A mono link with an ↗: muted, brighter on hover. Opens `url` in the browser.
 pub fn hud_link(ui: &mut Ui, text: &str, url: &str) -> Response {
-  let galley = caps(ui, &format!("{text} \u{2197}"), theme::HUD_SIZE, theme::mono(), theme::HUD_SPACING, theme::MUTED);
+  let galley = caps(ui, &format!("{} \u{2197}", tr(text)), theme::HUD_SIZE, theme::mono(), theme::HUD_SPACING, theme::MUTED);
   let (rect, resp) = ui.allocate_exact_size(galley.size(), Sense::click());
   let color = if resp.hovered() { theme::INK_STRONG } else { theme::MUTED };
   ui.painter().galley_with_override_text_color(rect.min, galley, color);

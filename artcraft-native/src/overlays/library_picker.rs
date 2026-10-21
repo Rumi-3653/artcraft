@@ -9,6 +9,7 @@ use crate::backend::media_cache::{Lookup, MediaCache};
 use crate::backend::wire::MediaFile;
 use crate::feed::types::MediaKind;
 use crate::prompt_box::deck::cover_uv;
+use crate::i18n::{tr, trf};
 use crate::prompt_box::refs::{ImageSlot, RefKind, RefMedia};
 use crate::theme;
 use crate::ui::icons::{self, Icon};
@@ -114,7 +115,7 @@ impl LibraryPicker {
           self.toggle(token);
         }
         if self.items.is_empty() && !self.loading && !self.has_more {
-          ui.painter().text(origin + vec2(w / 2.0, 80.0), Align2::CENTER_CENTER, format!("No {noun} in your library yet"), FontId::new(14.0, egui::FontFamily::Proportional), theme::MUTED);
+          ui.painter().text(origin + vec2(w / 2.0, 80.0), Align2::CENTER_CENTER, trf("No {0} in your library yet", &[&tr(noun)]), FontId::new(14.0, egui::FontFamily::Proportional), theme::MUTED);
         }
         if self.loading {
           icons::paint_spinner(ui, Rect::from_center_size(origin + vec2(w / 2.0, total + 24.0), vec2(24.0, 24.0)), theme::MUTED);
@@ -124,7 +125,7 @@ impl LibraryPicker {
       });
       ui.add_space(12.0);
       ui.horizontal(|ui| {
-        widgets::hud(ui, &format!("{}/{} selected", self.selected.len(), self.max), theme::MUTED);
+        widgets::hud(ui, &trf("{0}/{1} selected", &[&self.selected.len(), &self.max]), theme::MUTED);
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
           let any = !self.selected.is_empty();
           if ui.add_enabled_ui(any, |ui| widgets::button(ui, None, "Use selected", widgets::Kind::Primary, 0.0, theme::CONTROL_H)).inner.clicked() {
@@ -184,7 +185,7 @@ fn tile_ui(ui: &mut egui::Ui, rect: Rect, item: &MediaFile, kind: RefKind, attac
   }
   let p = ui.painter();
   if attached {
-    p.text(rect.center(), Align2::CENTER_CENTER, "Attached", FontId::new(11.0, theme::semibold()), theme::fade(Color32::WHITE, 0.7));
+    p.text(rect.center(), Align2::CENTER_CENTER, tr("Attached"), FontId::new(11.0, theme::semibold()), theme::fade(Color32::WHITE, 0.7));
   } else if let Some(i) = order {
     p.rect_stroke(rect, 0.0, Stroke::new(2.0, theme::ACCENT_400), egui::StrokeKind::Inside);
     let chip = Rect::from_min_size(rect.min + vec2(8.0, 8.0), vec2(22.0, 22.0));

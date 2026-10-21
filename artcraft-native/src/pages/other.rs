@@ -6,6 +6,7 @@ use egui::{Color32, Id, Rect, Sense, Ui, pos2, vec2};
 use crate::feed::grid::{self, FeedAction, FeedView};
 use crate::feed::store::FeedStore;
 use crate::feed::types::MediaKind;
+use crate::i18n::tr;
 use crate::pages::common::{AppRequest, Env, FeedKey};
 use crate::shell::{Page, WEB_APP_URL};
 use crate::theme;
@@ -23,7 +24,7 @@ pub fn home(ui: &mut Ui, signed_in: bool, requests: &mut Vec<AppRequest>) -> Opt
   ui.add_space(10.0);
   ui.label(widgets::heading("Capable tools for artists.", 52.0));
   ui.add_space(10.0);
-  ui.label(egui::RichText::new("Generate images, videos and audio with the best models, steer them with references and keyframes, and keep everything in your library.").size(17.0).color(theme::MUTED));
+  ui.label(egui::RichText::new(tr("Generate images, videos and audio with the best models, steer them with references and keyframes, and keep everything in your library.")).size(17.0).color(theme::MUTED));
   ui.add_space(28.0);
   ui.horizontal(|ui| {
     ui.spacing_mut().item_spacing.x = 16.0;
@@ -55,7 +56,7 @@ fn card(ui: &mut Ui, width: f32, icon: Icon, title: &str, text: &str) -> bool {
   let mut inner = ui.new_child(egui::UiBuilder::new().max_rect(body).layout(egui::Layout::top_down(egui::Align::Min)));
   inner.label(widgets::heading(title, 26.0));
   inner.add_space(4.0);
-  inner.label(egui::RichText::new(text).size(14.0).color(theme::MUTED));
+  inner.label(egui::RichText::new(tr(text)).size(14.0).color(theme::MUTED));
   icons::paint(ui.painter(), Rect::from_center_size(pos2(rect.right() - 28.0, rect.top() + 36.0), vec2(16.0, 16.0)), Icon::ChevronRight, if hovered { theme::INK } else { theme::FAINT });
   resp.on_hover_cursor(egui::CursorIcon::PointingHand).clicked()
 }
@@ -120,7 +121,7 @@ fn placeholder(ui: &mut Ui, area: Rect, title: &str, text: &str, web_url: Option
   let mut child = ui.new_child(egui::UiBuilder::new().max_rect(section.shrink2(vec2(40.0, 44.0))));
   child.label(widgets::heading(title, 44.0));
   child.add_space(10.0);
-  child.label(egui::RichText::new(text).size(15.0).color(theme::MUTED));
+  child.label(egui::RichText::new(tr(text)).size(15.0).color(theme::MUTED));
   if let Some(url) = web_url {
     child.add_space(20.0);
     if widgets::button(&mut child, Some(Icon::ExternalLink), "Open in web app", widgets::Kind::Primary, 0.0, 40.0).clicked() {

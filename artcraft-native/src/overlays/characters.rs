@@ -9,6 +9,7 @@ use egui::{Align2, Color32, FontId, Id, Rect, Sense, Stroke, Ui, pos2, vec2};
 use crate::backend::UploadedMedia;
 use crate::backend::media_cache::{Lookup, MediaCache};
 use crate::backend::wire::Character;
+use crate::i18n::{tr, trf};
 use crate::prompt_box::deck::cover_uv;
 use crate::prompt_box::refs::{RefKind, RefMedia, RefStatus};
 use crate::theme;
@@ -105,7 +106,7 @@ impl CharactersModal {
       let dismissed = widgets::modal(ctx, Id::new("character-delete"), 420.0, |ui| {
         ui.label(widgets::heading("Delete character?", 20.0));
         ui.add_space(8.0);
-        ui.label(egui::RichText::new(format!("\u{201c}{name}\u{201d} will be removed from your characters.")).color(theme::MUTED));
+        ui.label(egui::RichText::new(trf("\u{201c}{0}\u{201d} will be removed from your characters.", &[&name])).color(theme::MUTED));
         ui.add_space(16.0);
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
           if widgets::button(ui, None, "Delete", widgets::Kind::Danger, 0.0, theme::CONTROL_H).clicked() {
@@ -154,11 +155,11 @@ impl CharactersModal {
       // "Create New" first.
       let create = cell(0);
       let resp = ui.interact(create, Id::new("character-create"), Sense::click()).on_hover_cursor(egui::CursorIcon::PointingHand);
-      resp.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, "Create New"));
+      resp.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, tr("Create New")));
       ui.painter().rect_filled(create, theme::RADIUS, theme::fade(theme::CONTROLS, if resp.hovered() { 0.7 } else { 0.4 }));
       icons::dashed_rect(ui.painter(), create.shrink(1.0), Stroke::new(1.5, theme::LINE_DASHED), 5.0, 4.0);
       icons::paint(ui.painter(), Rect::from_center_size(create.center() - vec2(0.0, 10.0), vec2(22.0, 22.0)), Icon::Plus, theme::INK);
-      ui.painter().text(create.center() + vec2(0.0, 16.0), Align2::CENTER_CENTER, "Create New", FontId::new(13.0, theme::medium()), theme::INK);
+      ui.painter().text(create.center() + vec2(0.0, 16.0), Align2::CENTER_CENTER, tr("Create New"), FontId::new(13.0, theme::medium()), theme::INK);
       if resp.clicked() {
         self.name.clear();
         self.description.clear();
@@ -211,7 +212,7 @@ impl CharactersModal {
         let (r, _) = ui.allocate_exact_size(vec2(240.0, 240.0), Sense::hover());
         thumbnail(ui, r, c.full_url().or_else(|| c.avatar_url()).as_deref(), cache);
         if let Some(url) = c.full_url() {
-          if ui.add(egui::Button::new(egui::RichText::new("View full size").size(12.0).color(theme::ACCENT_INK)).frame(false)).clicked() {
+          if ui.add(egui::Button::new(egui::RichText::new(tr("View full size")).size(12.0).color(theme::ACCENT_INK)).frame(false)).clicked() {
             actions.push(CharactersAction::Preview(url));
           }
         }
@@ -256,7 +257,7 @@ impl CharactersModal {
             ui.painter().rect_filled(r, theme::RADIUS, theme::fade(theme::CONTROLS, if resp.hovered() { 0.7 } else { 0.4 }));
             icons::dashed_rect(ui.painter(), r.shrink(1.0), Stroke::new(1.5, theme::LINE_DASHED), 5.0, 4.0);
             icons::paint(ui.painter(), Rect::from_center_size(r.center() - vec2(0.0, 12.0), vec2(24.0, 24.0)), Icon::Upload, theme::INK);
-            ui.painter().text(r.center() + vec2(0.0, 18.0), Align2::CENTER_CENTER, "Upload reference image", FontId::new(13.0, theme::medium()), theme::INK);
+            ui.painter().text(r.center() + vec2(0.0, 18.0), Align2::CENTER_CENTER, tr("Upload reference image"), FontId::new(13.0, theme::medium()), theme::INK);
           },
         }
         if resp.on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
@@ -270,7 +271,7 @@ impl CharactersModal {
                 actions.push(CharactersAction::Upload { ref_id: img.id, path });
                 self.image = Some(img);
               },
-              Err(err) => actions.push(CharactersAction::Toast(format!("Failed to upload {}: {err}", crate::pages::common::file_name(&path)))),
+              Err(err) => actions.push(CharactersAction::Toast(trf("Failed to upload {0}: {1}", &[&crate::pages::common::file_name(&path), &err]))),
             }
           }
         }
@@ -305,11 +306,11 @@ impl CharactersModal {
 fn fields(ui: &mut Ui, name: &mut String, description: &mut String) {
   widgets::hud(ui, "Character name", theme::FAINT);
   ui.add_space(4.0);
-  input_frame(ui, |ui| ui.add(egui::TextEdit::singleline(name).frame(egui::Frame::NONE).desired_width(f32::INFINITY).hint_text(egui::RichText::new("Character name").color(theme::FAINT))));
+  input_frame(ui, |ui| ui.add(egui::TextEdit::singleline(name).frame(egui::Frame::NONE).desired_width(f32::INFINITY).hint_text(egui::RichText::new(tr("Character name")).color(theme::FAINT))));
   ui.add_space(10.0);
   widgets::hud(ui, "Description", theme::FAINT);
   ui.add_space(4.0);
-  input_frame(ui, |ui| ui.add(egui::TextEdit::multiline(description).frame(egui::Frame::NONE).desired_width(f32::INFINITY).desired_rows(4).hint_text(egui::RichText::new("Description...").color(theme::FAINT))));
+  input_frame(ui, |ui| ui.add(egui::TextEdit::multiline(description).frame(egui::Frame::NONE).desired_width(f32::INFINITY).desired_rows(4).hint_text(egui::RichText::new(tr("Description...")).color(theme::FAINT))));
 }
 
 fn input_frame(ui: &mut Ui, add: impl FnOnce(&mut Ui) -> egui::Response) {
@@ -334,7 +335,7 @@ fn caption(ui: &Ui, tile: Rect, name: &str, note: &str) {
   let w = galley.size().x.min(tile.width());
   ui.painter().with_clip_rect(Rect::from_min_size(pos2(tile.left(), y - 10.0), vec2(tile.width(), 20.0))).galley(pos2(tile.left(), y - galley.size().y / 2.0), galley, theme::INK);
   if !note.is_empty() {
-    ui.painter().text(pos2(tile.left() + w + 6.0, y), Align2::LEFT_CENTER, note, FontId::new(11.5, egui::FontFamily::Proportional), theme::MUTED);
+    ui.painter().text(pos2(tile.left() + w + 6.0, y), Align2::LEFT_CENTER, tr(note), FontId::new(11.5, egui::FontFamily::Proportional), theme::MUTED);
   }
 }
 

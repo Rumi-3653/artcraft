@@ -13,6 +13,7 @@ use crate::backend::wire::Prompt;
 use crate::backend::{EnqueueMeta, Modality};
 use crate::feed::store::FeedStore;
 use crate::feed::types::MediaKind;
+use crate::i18n::trf;
 use crate::models::{DEFAULT_IMAGE_MODEL, DEFAULT_PROMPT_MAX, ModelInfo};
 use crate::pages::common::{self, AppRequest, CostState, Env};
 use crate::pages::toolbar;
@@ -185,12 +186,12 @@ impl CreateImagePage {
     let has_video = kinds.contains(&Some(RefKind::Video));
     let has_audio = kinds.contains(&Some(RefKind::Audio));
     if has_video || has_audio {
-      let what = match (has_video, has_audio) {
-        (true, true) => "Video or audio",
-        (true, false) => "Video",
-        _ => "Audio",
+      let message = match (has_video, has_audio) {
+        (true, true) => "Video or audio references aren't available here",
+        (true, false) => "Video references aren't available here",
+        _ => "Audio references aren't available here",
       };
-      env.toasts.error(format!("{what} references aren't available here"));
+      env.toasts.error(message);
     } else if images.is_empty() {
       env.toasts.error("Only image files can be added here");
     }
@@ -220,7 +221,7 @@ impl CreateImagePage {
     }
     let limit = model.prompt_max;
     if editor::is_over_limit(&self.settings.prompt, limit) {
-      env.toasts.error(format!("Prompt exceeds the {} character limit for this model", limit.unwrap_or_default()));
+      env.toasts.error(trf("Prompt exceeds the {0} character limit for this model", &[&limit.unwrap_or_default()]));
       return;
     }
     if self.refs.any_uploading() {
@@ -319,5 +320,5 @@ impl CreateImagePage {
 }
 
 fn max_images_message(max: usize) -> String {
-  format!("Max {max} image reference{}", if max == 1 { "" } else { "s" })
+  trf(if max == 1 { "Max {0} image reference" } else { "Max {0} image references" }, &[&max])
 }

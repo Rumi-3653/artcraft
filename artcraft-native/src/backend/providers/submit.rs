@@ -26,6 +26,7 @@ use super::accounts::ProviderAccounts;
 use super::jobs::ProviderJob;
 use super::{Provider, is_midjourney};
 use crate::backend::api_message;
+use crate::i18n::trf;
 
 /// Direct Midjourney jobs always make this many images.
 const MIDJOURNEY_BATCH: u16 = 4;
@@ -119,7 +120,7 @@ fn request_builder(provider: RouterProvider, fields: &Map<String, Value>, image_
     (Some(model), _) => model,
     // The generic Midjourney model is the newest version.
     (None, "midjourney") => RouterImageModel::Midjourney8,
-    (None, id) => return Err(format!("{id} isn't available on this provider")),
+    (None, id) => return Err(trf("{0} isn't available on this provider", &[&id])),
   };
   let mismatch = if matches!(provider, RouterProvider::Midjourney) { GenerationModeMismatchStrategy::AbortGeneration } else { GenerationModeMismatchStrategy::GenerateAnyway };
   Ok(GenerateImageRequestBuilder { model, provider, prompt: fields.get("prompt").and_then(Value::as_str).map(str::to_owned), image_inputs: (!image_urls.is_empty()).then_some(ImageListRef::Urls(image_urls)), resolution: parse(fields.get("resolution")), aspect_ratio: parse(fields.get("aspect_ratio")), quality: parse(fields.get("quality")), image_batch_count: fields.get("image_batch_count").and_then(Value::as_u64).map(|n| n as u16), horizontal_angle: None, vertical_angle: None, zoom: None, request_mismatch_mitigation_strategy: RequestMismatchMitigationStrategy::PayMoreUpgrade, generation_mode_mismatch_strategy: Some(mismatch), idempotency_token: None })
@@ -133,7 +134,7 @@ fn new_job(provider: Provider, fields: &Map<String, Value>, batch_count: u32, pr
 /// (`GenericProviderBillingBlock`).
 fn router_message(provider: Provider) -> impl Fn(ArtcraftRouterError) -> SubmitError {
   move |err| match err {
-    ArtcraftRouterError::ProviderBillingError(_) => SubmitError::Message(format!("Please set up {} on their website to use it with ArtCraft.", provider.label())),
+    ArtcraftRouterError::ProviderBillingError(_) => SubmitError::Message(trf("Please set up {0} on their website to use it with ArtCraft.", &[&provider.label()])),
     other => SubmitError::Message(other.to_string()),
   }
 }

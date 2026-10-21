@@ -13,6 +13,7 @@ import { SyncStorytellerApiConfig } from "./api/SyncStorytellerApiConfig";
 import { posthog } from "posthog-js";
 import { SoundManager } from "@storyteller/soundboard";
 import { useModelsStore } from "@storyteller/tauri-api";
+import { installTranslator } from "./i18n";
 
 // TODO(bt,2025-04-19): Make these configurable
 const ENV = {
@@ -95,6 +96,8 @@ const GlobalSettingsManager = ({ env }: { env: Record<string, string> }) => {
 
   return null;
 };
+
+installTranslator();
 
 // TODO: Replace environment variables from `root.tsx`
 createRoot(document.getElementById("root")!).render(

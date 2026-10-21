@@ -14,6 +14,7 @@ use egui::{Align2, Color32, ColorImage, FontId, Rect, Sense, TextureHandle, Text
 use log::warn;
 use rodio::{OutputStream, OutputStreamHandle, Sink, Source};
 
+use crate::i18n::{tr, trf};
 use crate::theme;
 use crate::ui::icons::{self, Icon};
 
@@ -96,7 +97,7 @@ impl VideoPlayer {
     let video_area = Rect::from_min_max(rect.min, pos2(rect.right(), rect.bottom() - CONTROLS_HEIGHT));
     match (&self.texture, &self.error) {
       (_, Some(err)) => {
-        ui.painter().text(video_area.center(), Align2::CENTER_CENTER, format!("Couldn't play this video: {err}"), FontId::new(13.0, egui::FontFamily::Proportional), theme::BAD);
+        ui.painter().text(video_area.center(), Align2::CENTER_CENTER, trf("Couldn't play this video: {0}", &[err]), FontId::new(13.0, egui::FontFamily::Proportional), theme::BAD);
       },
       (Some(texture), None) => {
         let fit = crate::overlays::lightbox::fit_inside(texture.size_vec2(), video_area.shrink(4.0).size());
@@ -126,7 +127,7 @@ impl VideoPlayer {
     p.rect_filled(bar, 0.0, theme::fade(theme::PANEL, 0.95));
     let playing = self.stream.is_some();
     let button = Rect::from_center_size(pos2(bar.left() + 22.0, bar.center().y), vec2(28.0, 28.0));
-    let resp = ui.interact(button, ui.id().with(("video-play", &self.url)), Sense::click()).on_hover_text(if playing { "Pause" } else { "Play" }).on_hover_cursor(egui::CursorIcon::PointingHand);
+    let resp = ui.interact(button, ui.id().with(("video-play", &self.url)), Sense::click()).on_hover_text(tr(if playing { "Pause" } else { "Play" })).on_hover_cursor(egui::CursorIcon::PointingHand);
     if playing {
       for dx in [-3.5, 3.5] {
         p.rect_filled(Rect::from_center_size(button.center() + vec2(dx, 0.0), vec2(3.0, 12.0)), 0.0, theme::INK);
@@ -141,7 +142,7 @@ impl VideoPlayer {
     let time = format!("{} / {}", clock(self.position), clock(duration));
     let label = p.text(pos2(button.right() + 8.0, bar.center().y), Align2::LEFT_CENTER, time, FontId::new(11.5, egui::FontFamily::Monospace), theme::MUTED);
     let mute = Rect::from_center_size(pos2(bar.right() - 22.0, bar.center().y), vec2(28.0, 28.0));
-    let mute_resp = ui.interact(mute, ui.id().with(("video-mute", &self.url)), Sense::click()).on_hover_text(if self.muted { "Unmute" } else { "Mute" }).on_hover_cursor(egui::CursorIcon::PointingHand);
+    let mute_resp = ui.interact(mute, ui.id().with(("video-mute", &self.url)), Sense::click()).on_hover_text(tr(if self.muted { "Unmute" } else { "Mute" })).on_hover_cursor(egui::CursorIcon::PointingHand);
     icons::paint(&p, mute.shrink(7.0), if self.muted { Icon::VolumeOff } else { Icon::Volume }, theme::INK);
     if mute_resp.clicked() {
       self.muted = !self.muted;

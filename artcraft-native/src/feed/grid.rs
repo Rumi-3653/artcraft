@@ -9,6 +9,7 @@ use egui::{Align2, Color32, CornerRadius, FontFamily, FontId, Id, Mesh, Rect, Se
 use crate::backend::audio::AudioPlayer;
 use crate::backend::media_cache::{Lookup, MediaCache};
 use crate::feed::types::{FailedJob, FeedItem, MediaKind, PendingJob, pending_status, time_ago};
+use crate::i18n::{tr, trf};
 use crate::theme;
 use crate::ui::icons::{self, Icon};
 use crate::ui::{creator_icons, waveform, widgets};
@@ -183,7 +184,7 @@ fn pending_card(ui: &mut Ui, rect: Rect, job: &PendingJob, now: i64, names: &dyn
   if job.batch_count > 1 {
     let banner = Rect::from_min_max(rect.min + vec2(8.0, 8.0), pos2(rect.right() - 8.0, rect.top() + 34.0));
     p.rect_filled(banner, 0.0, Color32::from_black_alpha(153));
-    p.text(banner.center(), Align2::CENTER_CENTER, format!("Generating {} {} \u{b7} Results may appear one at a time", job.batch_count, job.kind.plural()), FontId::new(10.0, FontFamily::Proportional), theme::fade(Color32::WHITE, 0.7));
+    p.text(banner.center(), Align2::CENTER_CENTER, trf("Generating {0} {1} \u{b7} Results may appear one at a time", &[&job.batch_count, &tr(job.kind.plural())]), FontId::new(10.0, FontFamily::Proportional), theme::fade(Color32::WHITE, 0.7));
   }
   let c = rect.center() - vec2(0.0, 18.0);
   icons::paint_spinner(ui, Rect::from_center_size(c, vec2(26.0, 26.0)), theme::fade(Color32::WHITE, 0.2));
@@ -208,9 +209,9 @@ fn failed_card(ui: &mut Ui, id: Id, rect: Rect, job: &FailedJob, cache: &mut Med
   let c = rect.center() - vec2(0.0, 20.0);
   let p = ui.painter();
   icons::paint(p, Rect::from_center_size(c - vec2(0.0, 18.0), vec2(24.0, 24.0)), Icon::AlertCircle, theme::BAD);
-  p.text(c + vec2(0.0, 6.0), Align2::CENTER_CENTER, &job.reason, FontId::new(12.0, theme::medium()), theme::BAD);
+  p.text(c + vec2(0.0, 6.0), Align2::CENTER_CENTER, tr(&job.reason), FontId::new(12.0, theme::medium()), theme::BAD);
   if let Some(msg) = job.message.as_deref().filter(|m| *m != job.reason) {
-    let galley = clamp_lines(ui, msg, 10.0, theme::fade(theme::BAD, 0.6), rect.width() - 32.0, 3);
+    let galley = clamp_lines(ui, tr(msg), 10.0, theme::fade(theme::BAD, 0.6), rect.width() - 32.0, 3);
     ui.painter().galley(pos2(rect.center().x - galley.size().x / 2.0, c.y + 16.0), galley, Color32::WHITE);
   }
   let button = Rect::from_center_size(c + vec2(0.0, 62.0), vec2(84.0, 28.0));
@@ -219,7 +220,7 @@ fn failed_card(ui: &mut Ui, id: Id, rect: Rect, job: &FailedJob, cache: &mut Med
   p.rect_filled(button, theme::RADIUS, if resp.hovered() { theme::WASH_HOVER } else { theme::WASH });
   let ink = if resp.hovered() { theme::fade(Color32::WHITE, 0.7) } else { theme::fade(Color32::WHITE, 0.5) };
   icons::paint(p, Rect::from_center_size(button.left_center() + vec2(18.0, 0.0), vec2(12.0, 12.0)), Icon::X, ink);
-  p.text(button.left_center() + vec2(30.0, 0.0), Align2::LEFT_CENTER, "Dismiss", FontId::new(12.0, FontFamily::Proportional), ink);
+  p.text(button.left_center() + vec2(30.0, 0.0), Align2::LEFT_CENTER, tr("Dismiss"), FontId::new(12.0, FontFamily::Proportional), ink);
   if resp.clicked() {
     actions.push(FeedAction::DismissFailed(job.job_token.clone()));
   }
@@ -367,7 +368,7 @@ fn item_actions<'a>(view: &FeedView<'_>, item: &FeedItem, prompt: Option<&String
 
 /// What an item is called without its prompt: its title, else "Audio Generation" and the like.
 fn fallback_title(item: &FeedItem) -> String {
-  item.title.clone().unwrap_or_else(|| format!("{} Generation", item.kind.label()))
+  item.title.clone().unwrap_or_else(|| trf("{0} Generation", &[&tr(item.kind.label())]))
 }
 
 fn kind_icon(kind: MediaKind) -> Icon {
@@ -386,14 +387,14 @@ fn pending_row(ui: &mut Ui, rect: Rect, job: &PendingJob, now: i64, names: &dyn 
   let (progress, label) = pending_status(job, now);
   let x = thumb.right() + 16.0;
   let w = rect.right() - x;
-  let prompt = if job.prompt.is_empty() { "Generating\u{2026}" } else { job.prompt.as_str() };
+  let prompt = if job.prompt.is_empty() { tr("Generating\u{2026}") } else { job.prompt.as_str() };
   let galley = clamp_lines(ui, prompt, 14.0, theme::INK, w, 2);
   let gh = galley.size().y;
   ui.painter().galley(pos2(x, thumb.top()), galley, theme::INK);
   let meta_y = thumb.top() + gh + 14.0;
   let mx = model_chip(ui, pos2(x, meta_y), job.model_id.as_deref().unwrap_or_default(), names, 12.0, theme::MUTED);
   if job.batch_count > 1 {
-    ui.painter().text(pos2(mx + 8.0, meta_y), Align2::LEFT_CENTER, format!("\u{b7} {} {}", job.batch_count, job.kind.plural()), FontId::new(12.0, FontFamily::Proportional), theme::MUTED);
+    ui.painter().text(pos2(mx + 8.0, meta_y), Align2::LEFT_CENTER, format!("\u{b7} {} {}", job.batch_count, tr(job.kind.plural())), FontId::new(12.0, FontFamily::Proportional), theme::MUTED);
   }
   let bar = Rect::from_min_size(pos2(x, meta_y + 16.0), vec2(w.min(320.0), 4.0));
   widgets::progress_bar(ui.painter(), bar, progress as f32 / 100.0);
@@ -410,16 +411,16 @@ fn failed_row(ui: &mut Ui, id: Id, rect: Rect, job: &FailedJob, names: &dyn Mode
   let galley = clamp_lines(ui, &job.prompt, 14.0, theme::INK, w, 2);
   let gh = galley.size().y;
   ui.painter().galley(pos2(x, thumb.top()), galley, theme::INK);
-  ui.painter().text(pos2(x, thumb.top() + gh + 14.0), Align2::LEFT_CENTER, &job.reason, FontId::new(12.0, theme::medium()), theme::BAD);
+  ui.painter().text(pos2(x, thumb.top() + gh + 14.0), Align2::LEFT_CENTER, tr(&job.reason), FontId::new(12.0, theme::medium()), theme::BAD);
   if let Some(msg) = job.message.as_deref().filter(|m| *m != job.reason) {
-    let g = clamp_lines(ui, msg, 11.0, theme::fade(theme::BAD, 0.6), w, 2);
+    let g = clamp_lines(ui, tr(msg), 11.0, theme::fade(theme::BAD, 0.6), w, 2);
     ui.painter().galley(pos2(x, thumb.top() + gh + 24.0), g, Color32::WHITE);
   }
   model_chip(ui, pos2(x, thumb.bottom() - 8.0), job.model_id.as_deref().unwrap_or_default(), names, 12.0, theme::FAINT);
   let button = Rect::from_min_size(pos2(rect.right() - 92.0, thumb.top()), vec2(92.0, 28.0));
   let resp = ui.interact(button, id.with(("dismiss-row", &job.job_token)), Sense::click()).on_hover_cursor(egui::CursorIcon::PointingHand);
   ui.painter().rect_filled(button, theme::RADIUS, if resp.hovered() { theme::WASH_HOVER } else { theme::WASH });
-  ui.painter().text(button.center(), Align2::CENTER_CENTER, "Dismiss", FontId::new(12.0, FontFamily::Proportional), theme::MUTED);
+  ui.painter().text(button.center(), Align2::CENTER_CENTER, tr("Dismiss"), FontId::new(12.0, FontFamily::Proportional), theme::MUTED);
   if resp.clicked() {
     actions.push(FeedAction::DismissFailed(job.job_token.clone()));
   }
@@ -470,7 +471,7 @@ fn item_row(ui: &mut Ui, view: &FeedView<'_>, rect: Rect, item: &FeedItem, cache
   let mut mx = x;
   if let Some(model) = item.model_id.as_deref() {
     mx = model_chip(ui, pos2(x, meta_y), model, names, 12.0, theme::MUTED);
-    ui.painter().text(pos2(mx + 6.0, meta_y), Align2::LEFT_CENTER, format!("\u{b7} {}", item.kind.label()), FontId::new(12.0, FontFamily::Proportional), theme::MUTED);
+    ui.painter().text(pos2(mx + 6.0, meta_y), Align2::LEFT_CENTER, format!("\u{b7} {}", tr(item.kind.label())), FontId::new(12.0, FontFamily::Proportional), theme::MUTED);
   }
   let _ = mx;
   ui.painter().text(pos2(rect.right(), thumb.top() + 8.0), Align2::RIGHT_CENTER, time_ago(item.created_at, now), FontId::new(11.0, FontFamily::Proportional), theme::FAINT);

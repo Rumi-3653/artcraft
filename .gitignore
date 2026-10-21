@@ -48,6 +48,7 @@ scratch/
 test_data/temp/
 untracked/
 tmp/
+frontend/tools/i18n/missing.json
 
 # Rust build directory
 target/

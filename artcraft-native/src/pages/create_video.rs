@@ -13,6 +13,7 @@ use crate::backend::providers::Provider;
 use crate::backend::{EnqueueMeta, Modality};
 use crate::feed::store::FeedStore;
 use crate::feed::types::MediaKind;
+use crate::i18n::{tr, trf};
 use crate::models::{self, DEFAULT_PROMPT_MAX, DEFAULT_VIDEO_MODEL, ModelInfo};
 use crate::pages::common::{self, AppRequest, CostState, Env};
 use crate::pages::toolbar;
@@ -236,7 +237,7 @@ impl CreateVideoPage {
     let model = common::selected_model(&env.catalog.video_page, self.settings.model.as_deref(), DEFAULT_VIDEO_MODEL).cloned();
     for path in paths {
       let Some(kind) = RefKind::from_path(path) else {
-        env.toasts.error(format!("{} isn't a supported file", common::file_name(path)));
+        env.toasts.error(trf("{0} isn't a supported file", &[&common::file_name(path)]));
         continue;
       };
       match (self.settings.input_mode, kind) {
@@ -247,7 +248,7 @@ impl CreateVideoPage {
             None => env.toasts.error(frames_full_message(model.as_ref())),
           }
         },
-        (InputMode::Keyframe, _) => env.toasts.error(format!("{} references aren't available here", if kind == RefKind::Video { "Video" } else { "Audio" })),
+        (InputMode::Keyframe, _) => env.toasts.error(unavailable_message(kind)),
         (InputMode::Reference, _) => {
           let Some(l) = limits else {
             continue;
@@ -258,7 +259,7 @@ impl CreateVideoPage {
             RefKind::Audio => l.max_audios,
           };
           if max == 0 {
-            env.toasts.error(format!("{}{} references aren't available here", kind.noun()[..1].to_uppercase(), &kind.noun()[1..]));
+            env.toasts.error(unavailable_message(kind));
           } else if free_slots(&self.refs, kind, l) == 0 {
             let secs = if kind == RefKind::Video { l.max_video_secs } else { l.max_audio_secs };
             env.toasts.error(max_message(kind, max, secs.filter(|_| kind != RefKind::Image)));
@@ -281,7 +282,7 @@ impl CreateVideoPage {
       };
       if self.refs.list(kind).iter().any(|r| r.id == ref_id) && self.refs.total_secs(kind) > f32::from(max) + 0.5 {
         self.refs.remove(ref_id);
-        env.toasts.error(format!("Total {} duration cannot exceed {max}s", kind.noun()));
+        env.toasts.error(trf("Total {0} duration cannot exceed {1}s", &[&tr(kind.noun()), &max]));
       }
     }
   }
@@ -304,7 +305,7 @@ impl CreateVideoPage {
     }
     let limit = model.prompt_max;
     if editor::is_over_limit(&self.settings.prompt, limit) {
-      env.toasts.error(format!("Prompt exceeds the {} character limit for this model", limit.unwrap_or_default()));
+      env.toasts.error(trf("Prompt exceeds the {0} character limit for this model", &[&limit.unwrap_or_default()]));
       return;
     }
     if self.needs_start_frame(model) {
@@ -597,15 +598,27 @@ fn free_slots(refs: &References, kind: RefKind, l: &DeckLimits) -> usize {
 }
 
 fn max_message(kind: RefKind, max: usize, secs: Option<f32>) -> String {
+  let one = max == 1;
   let noun = match kind {
-    RefKind::Image => "image reference",
-    RefKind::Video => "video",
-    RefKind::Audio => "audio clip",
+    RefKind::Image if one => "image reference",
+    RefKind::Image => "image references",
+    RefKind::Video if one => "video",
+    RefKind::Video => "videos",
+    RefKind::Audio if one => "audio clip",
+    RefKind::Audio => "audio clips",
   };
-  let plural = if max == 1 { "" } else { "s" };
   match secs {
-    Some(s) => format!("Max {max} {noun}{plural} / {}s total", s.round() as i64),
-    None => format!("Max {max} {noun}{plural}"),
+    Some(s) => trf("Max {0} {1} / {2}s total", &[&max, &tr(noun), &(s.round() as i64)]),
+    None => trf("Max {0} {1}", &[&max, &tr(noun)]),
+  }
+}
+
+/// A dropped kind the model or mode doesn't take.
+fn unavailable_message(kind: RefKind) -> &'static str {
+  match kind {
+    RefKind::Image => "Image references aren't available here",
+    RefKind::Video => "Video references aren't available here",
+    RefKind::Audio => "Audio references aren't available here",
   }
 }
 

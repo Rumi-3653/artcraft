@@ -3,6 +3,7 @@
 
 use egui::{Color32, Rect, Response, Sense, Stroke, Ui, vec2};
 
+use crate::i18n::tr;
 use crate::theme;
 
 /// How far in from the window's edges a drag resizes. Title bar controls leave this band alone.
@@ -106,6 +107,7 @@ fn caption_button(ui: &mut Ui, button: Caption, height: f32) -> Response {
       "Close"
     },
   };
+  let label = tr(label);
   resp.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, label));
   resp.on_hover_text(label)
 }

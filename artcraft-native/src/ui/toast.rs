@@ -4,6 +4,7 @@ use std::time::Duration;
 
 use egui::{Align2, Color32, FontId, Id, Order, Rect, Sense, pos2, vec2};
 
+use crate::i18n::tr;
 use crate::theme;
 use crate::ui::icons::{self, Icon};
 
@@ -34,12 +35,16 @@ pub struct Toasts {
 }
 
 impl Toasts {
+  /// A success note, translated when the dictionary has it verbatim.
   pub fn success(&mut self, message: impl Into<String>) {
-    self.pending.push((ToastKind::Success, message.into()));
+    let message = message.into();
+    self.pending.push((ToastKind::Success, tr(&message).to_owned()));
   }
 
+  /// An error note, translated when the dictionary has it verbatim.
   pub fn error(&mut self, message: impl Into<String>) {
-    self.pending.push((ToastKind::Error, message.into()));
+    let message = message.into();
+    self.pending.push((ToastKind::Error, tr(&message).to_owned()));
   }
 
   /// Draws the stack over everything else and drops expired toasts.

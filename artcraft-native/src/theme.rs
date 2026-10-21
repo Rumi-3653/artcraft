@@ -3,7 +3,8 @@
 //! Archivo display type, Inter body text, Geist Mono labels and 3 px corners on anything
 //! pressable. Large surfaces (panels, cards, media tiles) stay square.
 
-use std::sync::Arc;
+use std::path::PathBuf;
+use std::sync::{Arc, OnceLock};
 
 use egui::epaint::text::VariationCoords;
 use egui::{Color32, CornerRadius, FontData, FontDefinitions, FontFamily, FontId, FontTweak, Stroke, TextStyle, Visuals};
@@ -82,6 +83,13 @@ pub const HUD_SIZE: f32 = 11.0;
 pub const HUD_SPACING: f32 = HUD_SIZE * 0.15;
 /// Section labels and mono buttons are tracked a little tighter (0.12 em).
 pub const LABEL_SPACING: f32 = HUD_SIZE * 0.12;
+
+/// Microsoft JhengHei, behind every family for Chinese text: read from Windows' font folder at
+/// launch (`msjh.ttc`, `msjhbd.ttc` for the bold families), never bundled.
+const CJK_FONT: &str = "JhengHei";
+const CJK_FONT_BOLD: &str = "JhengHei-Bold";
+const CJK_FONT_FILE: &str = "msjh.ttc";
+const CJK_FONT_BOLD_FILE: &str = "msjhbd.ttc";
 
 pub fn hairline() -> Stroke {
   Stroke::new(1.0, LINE)
@@ -170,10 +178,12 @@ pub fn apply(ctx: &egui::Context) {
   });
 }
 
-/// A font registered under `name`: its file, its variation coordinates and its family.
-type Face<'a> = (&'a str, &'static [u8], &'a [([u8; 4], f32)], FontFamily);
+/// A font registered under `name`: its file, its variation coordinates, its family and whether
+/// it's a bold face (which picks the bold Chinese face behind it).
+type Face<'a> = (&'a str, &'static [u8], &'a [([u8; 4], f32)], FontFamily, bool);
 
-/// Registers the three variable fonts, each at the weights (and width) the webapp uses.
+/// Registers the three variable fonts, each at the weights (and width) the webapp uses, with
+/// Microsoft JhengHei behind them for Chinese.
 fn install_fonts(ctx: &egui::Context) {
   const INTER: &[u8] = include_bytes!("../assets/fonts/Inter-Variable.ttf");
   const ARCHIVO: &[u8] = include_bytes!("../assets/fonts/Archivo-Variable.ttf");
@@ -181,13 +191,51 @@ fn install_fonts(ctx: &egui::Context) {
   let mut fonts = FontDefinitions::default();
   // egui's own fonts stay behind ours, for symbols and emoji ours don't have.
   let fallback = fonts.families.get(&FontFamily::Proportional).cloned().unwrap_or_default();
-  let faces: [Face<'_>; 7] = [("Inter", INTER, &[(*b"wght", 400.0), (*b"opsz", 14.0)], FontFamily::Proportional), ("Inter-Medium", INTER, &[(*b"wght", 500.0), (*b"opsz", 14.0)], medium()), ("Inter-SemiBold", INTER, &[(*b"wght", 600.0), (*b"opsz", 14.0)], semibold()), ("Archivo-Display", ARCHIVO, &[(*b"wght", 620.0), (*b"wdth", 118.0)], display()), ("GeistMono", GEIST_MONO, &[(*b"wght", 400.0)], FontFamily::Monospace), ("GeistMono-Medium", GEIST_MONO, &[(*b"wght", 500.0)], mono()), ("GeistMono-SemiBold", GEIST_MONO, &[(*b"wght", 650.0)], mono_bold())];
-  for (name, bytes, coords, family) in faces {
+  let (cjk, cjk_bold) = install_cjk_fonts(&mut fonts);
+  let faces: [Face<'_>; 7] = [("Inter", INTER, &[(*b"wght", 400.0), (*b"opsz", 14.0)], FontFamily::Proportional, false), ("Inter-Medium", INTER, &[(*b"wght", 500.0), (*b"opsz", 14.0)], medium(), false), ("Inter-SemiBold", INTER, &[(*b"wght", 600.0), (*b"opsz", 14.0)], semibold(), true), ("Archivo-Display", ARCHIVO, &[(*b"wght", 620.0), (*b"wdth", 118.0)], display(), true), ("GeistMono", GEIST_MONO, &[(*b"wght", 400.0)], FontFamily::Monospace, false), ("GeistMono-Medium", GEIST_MONO, &[(*b"wght", 500.0)], mono(), false), ("GeistMono-SemiBold", GEIST_MONO, &[(*b"wght", 650.0)], mono_bold(), true)];
+  for (name, bytes, coords, family, bold) in faces {
     let tweak = FontTweak { coords: VariationCoords::new(coords.iter().copied()), ..Default::default() };
     fonts.font_data.insert(name.to_owned(), Arc::new(FontData::from_static(bytes).tweak(tweak)));
+    let chinese = if bold { cjk_bold } else { cjk };
     let mut stack = vec![name.to_owned()];
+    stack.extend(chinese.map(str::to_owned));
     stack.extend(fallback.iter().cloned());
     fonts.families.insert(family, stack);
   }
   ctx.set_fonts(fonts);
+}
+
+/// Adds Microsoft JhengHei (Windows' Traditional Chinese face), regular and bold, read from the
+/// system's font folder: never bundled, and skipped where the files don't exist. Returns the
+/// names to put behind the regular and the bold faces (the bold falls back to the regular).
+fn install_cjk_fonts(fonts: &mut FontDefinitions) -> (Option<&'static str>, Option<&'static str>) {
+  static REGULAR: OnceLock<Option<Vec<u8>>> = OnceLock::new();
+  static BOLD: OnceLock<Option<Vec<u8>>> = OnceLock::new();
+  let mut add = |name: &'static str, bytes: Option<&'static [u8]>| {
+    // The `.ttc` holds JhengHei and JhengHei UI; face 0 is JhengHei.
+    let face = FontData { index: 0, ..FontData::from_static(bytes?) };
+    fonts.font_data.insert(name.to_owned(), Arc::new(face));
+    Some(name)
+  };
+  let regular = add(CJK_FONT, system_font(&REGULAR, CJK_FONT_FILE));
+  let bold = add(CJK_FONT_BOLD, system_font(&BOLD, CJK_FONT_BOLD_FILE)).or(regular);
+  (regular, bold)
+}
+
+/// A font file in Windows' font folder, read once per process (`None` if it isn't there).
+fn system_font(cell: &'static OnceLock<Option<Vec<u8>>>, file: &str) -> Option<&'static [u8]> {
+  let bytes = cell.get_or_init(|| {
+    if !cfg!(windows) {
+      return None;
+    }
+    let dir = std::env::var_os("SystemRoot").map_or_else(|| PathBuf::from(r"C:\Windows"), PathBuf::from).join("Fonts");
+    match std::fs::read(dir.join(file)) {
+      Ok(bytes) => Some(bytes),
+      Err(err) => {
+        log::warn!("No {file} in {}, so Chinese text may not render: {err}", dir.display());
+        None
+      },
+    }
+  });
+  bytes.as_deref()
 }

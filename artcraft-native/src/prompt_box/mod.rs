@@ -15,6 +15,7 @@ use std::path::PathBuf;
 use egui::{Align2, Color32, FontId, Id, Rect, Sense, Stroke, Ui, pos2, vec2};
 
 use crate::backend::media_cache::MediaCache;
+use crate::i18n::{self, tr, trf};
 use crate::theme;
 use crate::ui::icons::{self, Icon};
 use crate::ui::widgets;
@@ -183,7 +184,7 @@ fn generate_cluster(ui: &mut Ui, props: &PromptBoxProps<'_>, actions: &mut Vec<P
     let (rect, resp) = ui.allocate_exact_size(vec2(galley.size().x + 22.0, 36.0), Sense::hover());
     icons::paint(ui.painter(), Rect::from_center_size(pos2(rect.left() + 7.0, rect.center().y), vec2(14.0, 14.0)), Icon::Coins, ink);
     ui.painter().galley(pos2(rect.left() + 20.0, rect.center().y - galley.size().y / 2.0), galley, ink);
-    resp.on_hover_text(format!("{credits} credit{} cost", if credits == 1 { "" } else { "s" }));
+    resp.on_hover_text(trf(if credits == 1 { "{0} credit cost" } else { "{0} credits cost" }, &[&credits]));
   }
 }
 
@@ -208,7 +209,7 @@ fn confirm_clear(ctx: &egui::Context, id: Id, state: &mut PromptBoxState, action
   let resp = widgets::modal(ctx, id.with("confirm-clear"), 420.0, |ui| {
     ui.label(widgets::heading("Clear all?", 20.0));
     ui.add_space(8.0);
-    ui.label(egui::RichText::new("This clears the prompt and also removes the attached references.").color(theme::MUTED));
+    ui.label(egui::RichText::new(tr("This clears the prompt and also removes the attached references.")).color(theme::MUTED));
     ui.add_space(16.0);
     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
       if widgets::button(ui, None, "Clear all", widgets::Kind::Danger, 0.0, theme::CONTROL_H).clicked() {
@@ -230,7 +231,7 @@ fn confirm_clear(ctx: &egui::Context, id: Id, state: &mut PromptBoxState, action
 /// The chevron centred on the box's bottom edge that toggles the tall editor.
 fn expand_toggle(ui: &mut Ui, id: Id, rect: Rect, state: &mut PromptBoxState) {
   let button = Rect::from_center_size(pos2(rect.center().x, rect.bottom() - 6.0), vec2(38.0, 16.0));
-  let resp = ui.interact(button, id.with("expand"), Sense::click()).on_hover_text(if state.editor.expanded { "Collapse" } else { "Expand" }).on_hover_cursor(egui::CursorIcon::PointingHand);
+  let resp = ui.interact(button, id.with("expand"), Sense::click()).on_hover_text(tr(if state.editor.expanded { "Collapse" } else { "Expand" })).on_hover_cursor(egui::CursorIcon::PointingHand);
   let ink = theme::fade(Color32::WHITE, if resp.hovered() { 0.9 } else { 0.3 });
   icons::paint(ui.painter(), Rect::from_center_size(button.center(), vec2(12.0, 12.0)), if state.editor.expanded { Icon::ChevronUp } else { Icon::ChevronDown }, ink);
   if resp.clicked() {
@@ -241,7 +242,7 @@ fn expand_toggle(ui: &mut Ui, id: Id, rect: Rect, state: &mut PromptBoxState) {
 
 fn warning_label(ui: &mut Ui, text: &str) {
   let pulse = (ui.input(|i| i.time) * 2.0).sin() as f32 * 0.25 + 0.75;
-  ui.label(egui::RichText::new(text).size(12.0).color(theme::BAD));
+  ui.label(egui::RichText::new(tr(text)).size(12.0).color(theme::BAD));
   let (rect, _) = ui.allocate_exact_size(vec2(14.0, 14.0), Sense::hover());
   icons::paint(ui.painter(), rect, Icon::Info, theme::fade(theme::BAD, pulse));
   ui.ctx().request_repaint_after(std::time::Duration::from_millis(50));
@@ -251,7 +252,7 @@ fn info_banner(ui: &mut Ui, text: &str) {
   egui::Frame::new().fill(theme::fade(theme::ACCENT, 0.12)).stroke(Stroke::new(1.0, theme::fade(theme::ACCENT, 0.35))).corner_radius(theme::RADIUS).inner_margin(egui::Margin::symmetric(10, 6)).show(ui, |ui| {
     ui.horizontal(|ui| {
       icons::icon(ui, Icon::Info, 14.0, theme::ACCENT_INK);
-      ui.label(egui::RichText::new(text).size(12.5).color(theme::INK));
+      ui.label(egui::RichText::new(tr(text)).size(12.5).color(theme::INK));
     });
   });
   ui.add_space(10.0);
@@ -285,17 +286,18 @@ fn drop_target(ui: &mut Ui, props: &PromptBoxProps<'_>, rect: Rect, actions: &mu
     .accepts
     .iter()
     .map(|k| match k {
-      RefKind::Image => "Images",
-      RefKind::Video => "Videos",
-      RefKind::Audio => "Audio",
+      RefKind::Image => tr("Images"),
+      RefKind::Video => tr("Videos"),
+      RefKind::Audio => tr("Audio"),
     })
     .collect();
+  let list = names.join(i18n::list_separator());
   let (title, subtitle) = if !accepted {
-    ("That file type isn't supported".to_owned(), format!("Accepts {} files", names.join(", ").to_lowercase()))
+    (tr("That file type isn't supported").to_owned(), trf("Accepts {0} files", &[&list.to_lowercase()]))
   } else if keyframes {
-    ("Drop to set your frames".to_owned(), "Frames".to_owned())
+    (tr("Drop to set your frames").to_owned(), tr("Frames").to_owned())
   } else {
-    ("Drop to add references".to_owned(), names.join(", "))
+    (tr("Drop to add references").to_owned(), list)
   };
   p.text(rect.center() + vec2(0.0, 10.0), Align2::CENTER_CENTER, title, FontId::new(14.0, theme::semibold()), theme::INK);
   p.text(rect.center() + vec2(0.0, 28.0), Align2::CENTER_CENTER, subtitle, FontId::new(12.0, egui::FontFamily::Proportional), theme::MUTED);

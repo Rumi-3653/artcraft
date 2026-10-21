@@ -6,6 +6,31 @@ import { useEffect, useMemo, useState } from "react";
 type AppTheme = "light" | "gray" | "black" | "aurora" | "sunset";
 
 const THEME_STORAGE_KEY = "st-theme";
+// Read by the app's runtime translator (apps/artcraft/app/src/i18n).
+const LANG_STORAGE_KEY = "st-lang";
+const LANGS = [
+  { id: "system", label: "System" },
+  { id: "en", label: "English" },
+  { id: "zh-TW", label: "繁體中文" },
+] as const;
+
+function getStoredLang(): string {
+  try {
+    return localStorage.getItem(LANG_STORAGE_KEY) || "system";
+  } catch {
+    return "system";
+  }
+}
+
+function applyLang(lang: string) {
+  try {
+    if (lang === "system") localStorage.removeItem(LANG_STORAGE_KEY);
+    else localStorage.setItem(LANG_STORAGE_KEY, lang);
+  } catch {
+    return;
+  }
+  window.location.reload();
+}
 
 function getStoredTheme(): AppTheme {
   const value = (localStorage.getItem(THEME_STORAGE_KEY) || "").trim();
@@ -35,6 +60,7 @@ function applyTheme(theme: AppTheme) {
 
 export const AppearanceSettingsPane = () => {
   const [selected, setSelected] = useState<AppTheme>(getStoredTheme());
+  const lang = getStoredLang();
 
   useEffect(() => {
     applyTheme(selected);
@@ -105,6 +131,31 @@ export const AppearanceSettingsPane = () => {
               {isSelected && (
                 <CheckIcon aria-hidden className="mr-1 h-3.5 w-3.5" />
               )}
+            </button>
+          );
+        })}
+      </div>
+      <div className="flex flex-col gap-0.5">
+        <Label>Language</Label>
+        <p className="text-xs opacity-70">Reloads the app.</p>
+      </div>
+      <div className="grid grid-cols-3 gap-2">
+        {LANGS.map((l) => {
+          const isSelected = lang === l.id;
+          return (
+            <button
+              key={l.id}
+              translate={l.id === "system" ? undefined : "no"}
+              className={twMerge(
+                "border p-2 text-center text-sm transition-colors duration-100",
+                isSelected
+                  ? "border-base-fg/70 bg-base-fg/10"
+                  : "border-ui-panel-border bg-base-fg/[0.03] hover:border-base-fg/30 hover:bg-base-fg/[0.06]",
+              )}
+              onClick={() => !isSelected && applyLang(l.id)}
+              aria-pressed={isSelected}
+            >
+              {l.label}
             </button>
           );
         })}

@@ -104,6 +104,14 @@ Set `ARTCRAFT_SCREENSHOT=<file.png>` to save a screenshot once the window has se
 `ARTCRAFT_OPEN` (`settings` or `midjourney-login`) opens a dialog, and `ARTCRAFT_SCREENSHOT_EXIT=1`
 closes the app afterwards. The screenshot shows egui only, not the sign-in webview.
 
+## Language
+
+The interface is in Traditional Chinese (Taiwan) by default; Settings switches it to English, and
+`ARTCRAFT_LANG=en` forces English at launch. `src/i18n.rs` looks each English text up in
+`src/i18n/zh-TW.json` (English, verbatim → Chinese, with `{0}`, `{1}` for values) and falls back
+to the English. Model, provider and brand names stay untranslated. Chinese text uses Microsoft
+JhengHei, read from Windows' font folder at launch (never bundled).
+
 ## Tests
 
 ```bash

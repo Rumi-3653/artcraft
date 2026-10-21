@@ -13,6 +13,7 @@ use crate::backend::{Backend, Modality, UploadedMedia};
 use crate::feed::grid::{self, FeedAction, FeedView, RatioCache, ViewMode};
 use crate::feed::store::FeedStore;
 use crate::feed::types::MediaKind;
+use crate::i18n::{tr, trf};
 use crate::models::Catalog;
 use crate::prompt_box;
 use crate::prompt_box::refs::{ImageSlot, RefKind, RefMedia, RefStatus, References};
@@ -197,7 +198,7 @@ pub fn selection_bar(ui: &Ui, area: Rect, bottom: f32, feed: &mut FeedStore, kin
       ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing.x = 10.0;
         ui.add_space(6.0);
-        ui.label(egui::RichText::new(format!("{} selected", feed.selected.len())).size(13.0).family(theme::medium()));
+        ui.label(egui::RichText::new(trf("{0} selected", &[&feed.selected.len()])).size(13.0).family(theme::medium()));
         let any = !feed.selected.is_empty();
         if ui.add_enabled_ui(any, |ui| widgets::button(ui, Some(crate::ui::icons::Icon::Download), "Download", widgets::Kind::Secondary, 0.0, 30.0)).inner.clicked() {
           requests.push(AppRequest::Download(feed.selected.iter().cloned().collect()));
@@ -224,7 +225,7 @@ fn empty_state(ui: &mut Ui, env: &mut Env<'_>, area: Rect, bottom_offset: f32, t
   let mut child = ui.new_child(egui::UiBuilder::new().max_rect(section.shrink2(vec2(40.0, 52.0))));
   child.label(widgets::heading(title, 48.0));
   child.add_space(12.0);
-  child.label(egui::RichText::new(subtitle).size(16.0).color(theme::MUTED));
+  child.label(egui::RichText::new(tr(subtitle)).size(16.0).color(theme::MUTED));
   if !env.signed_in {
     child.add_space(24.0);
     if widgets::button(&mut child, Some(crate::ui::icons::Icon::Sparkles), "Sign in to create", widgets::Kind::Primary, 0.0, 44.0).clicked() {
@@ -270,7 +271,7 @@ pub fn upload_path(env: &mut Env<'_>, refs: &mut References, path: &Path, kind: 
         item.preview = Some(key);
       },
       Err(err) => {
-        env.toasts.error(format!("Couldn't read {}: {err}", file_name(path)));
+        env.toasts.error(trf("Couldn't read {0}: {1}", &[&file_name(path), &err]));
         return;
       },
     }
@@ -315,7 +316,7 @@ pub fn apply_upload(toasts: &mut Toasts, refs: &mut References, ref_id: u64, res
     Err(message) => {
       let kind = refs.find_mut(ref_id).map_or("file", |r| r.kind.noun());
       refs.remove(ref_id);
-      toasts.error(format!("Failed to upload {kind}: {message}"));
+      toasts.error(trf("Failed to upload {0}: {1}", &[&tr(kind), &tr(&message)]));
       false
     },
   }
@@ -340,7 +341,7 @@ pub fn pick_files(kinds: &[RefKind], multiple: bool) -> Vec<PathBuf> {
       RefKind::Video => ("Videos (MP4)", &["mp4"]),
       RefKind::Audio => ("Audio", &["mp3", "wav", "ogg", "flac", "aac", "m4a", "opus"]),
     };
-    dialog = dialog.add_filter(name, exts);
+    dialog = dialog.add_filter(tr(name), exts);
   }
   if multiple {
     dialog.pick_files().unwrap_or_default()

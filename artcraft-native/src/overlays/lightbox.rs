@@ -9,6 +9,7 @@ use crate::backend::video::{self, VideoPlayer};
 use crate::backend::wire::Prompt;
 use crate::feed::grid::ModelNames;
 use crate::feed::types::{FeedItem, MediaKind};
+use crate::i18n::tr;
 use crate::theme;
 use crate::ui::icons::{self, Icon};
 use crate::ui::{creator_icons, waveform, widgets};
@@ -127,12 +128,12 @@ impl Lightbox {
         icons::paint_spinner(ui, Rect::from_center_size(rect.center(), vec2(32.0, 32.0)), theme::MUTED);
       },
       _ => {
-        ui.painter().text(rect.center(), Align2::CENTER_CENTER, "Image not available", FontId::new(14.0, egui::FontFamily::Proportional), theme::FAINT);
+        ui.painter().text(rect.center(), Align2::CENTER_CENTER, tr("Image not available"), FontId::new(14.0, egui::FontFamily::Proportional), theme::FAINT);
       },
     }
     if item.kind == MediaKind::Video {
       let play = Rect::from_center_size(rect.center(), vec2(72.0, 72.0));
-      let resp = ui.interact(play, Id::new(("lightbox-play", &item.token)), Sense::click()).on_hover_text("Play in your video player").on_hover_cursor(egui::CursorIcon::PointingHand);
+      let resp = ui.interact(play, Id::new(("lightbox-play", &item.token)), Sense::click()).on_hover_text(tr("Play in your video player")).on_hover_cursor(egui::CursorIcon::PointingHand);
       ui.painter().circle_filled(play.center(), 36.0, Color32::from_black_alpha(if resp.hovered() { 200 } else { 150 }));
       icons::paint(ui.painter(), play.shrink(22.0).translate(vec2(3.0, 0.0)), Icon::Play, Color32::WHITE);
       if resp.clicked() {
@@ -151,7 +152,7 @@ impl Lightbox {
       };
       let x = if left { rect.left() + 28.0 } else { rect.right() - 28.0 };
       let button = Rect::from_center_size(pos2(x, rect.center().y), vec2(40.0, 40.0));
-      let resp = ui.interact(button, Id::new(("lightbox-nav", tip)), Sense::click()).on_hover_text(tip).on_hover_cursor(egui::CursorIcon::PointingHand);
+      let resp = ui.interact(button, Id::new(("lightbox-nav", tip)), Sense::click()).on_hover_text(tr(tip)).on_hover_cursor(egui::CursorIcon::PointingHand);
       if hovering || resp.hovered() {
         ui.painter().circle_filled(button.center(), 20.0, Color32::from_black_alpha(if resp.hovered() { 210 } else { 140 }));
         icons::paint(ui.painter(), button.shrink(11.0), if left { Icon::ChevronLeft } else { Icon::ChevronRight }, Color32::WHITE);
@@ -177,7 +178,7 @@ impl Lightbox {
       widgets::hud(ui, "Prompt", theme::FAINT);
       if let Some(t) = &text {
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-          if ui.add(egui::Button::new(egui::RichText::new("Copy").size(11.0)).frame(false)).on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
+          if ui.add(egui::Button::new(egui::RichText::new(tr("Copy")).size(11.0)).frame(false)).on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
             actions.push(LightboxAction::CopyPrompt(t.clone()));
           }
         });
@@ -193,7 +194,7 @@ impl Lightbox {
         let clipped = galley.elided;
         ui.label(galley);
         if clipped || self.prompt_expanded {
-          let label = if self.prompt_expanded { "Hide" } else { "See all" };
+          let label = tr(if self.prompt_expanded { "Hide" } else { "See all" });
           if ui.add(egui::Button::new(egui::RichText::new(label).size(11.5).color(theme::ACCENT_INK)).frame(false)).clicked() {
             self.prompt_expanded = !self.prompt_expanded;
           }
@@ -204,7 +205,7 @@ impl Lightbox {
         icons::paint_spinner(ui, rect, theme::FAINT);
       },
       _ => {
-        ui.label(egui::RichText::new("No prompt").size(13.0).color(theme::FAINT));
+        ui.label(egui::RichText::new(tr("No prompt")).size(13.0).color(theme::FAINT));
       },
     }
     ui.add_space(14.0);
@@ -220,7 +221,7 @@ impl Lightbox {
     if let Some(p) = prompt {
       if let Some(ar) = &p.maybe_aspect_ratio {
         info_row(ui, "Aspect Ratio", |ui| {
-          ui.label(egui::RichText::new(crate::models::aspect_label(ar)).size(12.5));
+          ui.label(egui::RichText::new(tr(&crate::models::aspect_label(ar))).size(12.5));
         });
       }
       if let Some(res) = &p.maybe_resolution {
@@ -243,7 +244,8 @@ impl Lightbox {
     if let Some(created) = chrono::DateTime::from_timestamp(item.created_at, 0) {
       let local = created.with_timezone(&chrono::Local);
       info_row(ui, "Created", |ui| {
-        ui.label(egui::RichText::new(local.format("%b %-d, %Y %-I:%M:%S %p").to_string()).size(12.5));
+        // The date format is translated too (Chinese reads year, month, day, 24-hour time).
+        ui.label(egui::RichText::new(local.format(tr("%b %-d, %Y %-I:%M:%S %p")).to_string()).size(12.5));
       });
     }
 
@@ -275,7 +277,7 @@ impl Lightbox {
     let close = widgets::modal(ctx, Id::new("lightbox-delete"), 420.0, |ui| {
       ui.label(widgets::heading("Delete this media?", 20.0));
       ui.add_space(8.0);
-      ui.label(egui::RichText::new("This will permanently remove the media from your library. This action cannot be undone.").color(theme::MUTED));
+      ui.label(egui::RichText::new(tr("This will permanently remove the media from your library. This action cannot be undone.")).color(theme::MUTED));
       ui.add_space(16.0);
       ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
         if widgets::button(ui, None, "Delete", widgets::Kind::Danger, 0.0, theme::CONTROL_H).clicked() {
@@ -309,7 +311,7 @@ fn audio_panel(ui: &mut Ui, rect: Rect, item: &FeedItem, audio: &mut AudioPlayer
 fn info_row(ui: &mut Ui, label: &str, value: impl FnOnce(&mut Ui)) {
   ui.horizontal(|ui| {
     let (rect, _) = ui.allocate_exact_size(vec2(96.0, 20.0), Sense::hover());
-    ui.painter().text(rect.left_center(), Align2::LEFT_CENTER, label, FontId::new(12.0, egui::FontFamily::Proportional), theme::MUTED);
+    ui.painter().text(rect.left_center(), Align2::LEFT_CENTER, tr(label), FontId::new(12.0, egui::FontFamily::Proportional), theme::MUTED);
     value(ui);
   });
 }

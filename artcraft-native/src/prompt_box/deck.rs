@@ -6,6 +6,7 @@ use egui::load::SizedTexture;
 use egui::{Align2, Color32, CornerRadius, FontId, Id, Order, Pos2, Rect, Response, Sense, Shape, Stroke, Ui, Vec2, pos2, vec2};
 
 use crate::backend::media_cache::{Lookup, MediaCache};
+use crate::i18n::{tr, trf};
 use crate::prompt_box::refs::{ImageSlot, RefKind, RefMedia, RefStatus, References};
 use crate::theme;
 use crate::ui::icons::{self, Icon};
@@ -170,7 +171,7 @@ pub fn keyframe_cards(ui: &mut Ui, id: Id, refs: &References, show_last: bool, l
         Stroke::new(1.0, theme::fade(Color32::WHITE, if both { 0.2 } else { 0.1 })),
       );
       icons::paint(p, swap.shrink(5.0), Icon::ArrowLeftRight, theme::fade(Color32::WHITE, if both { 1.0 } else { 0.5 }));
-      if both && resp.on_hover_text("Swap frames").on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
+      if both && resp.on_hover_text(tr("Swap frames")).on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
         actions.push(DeckAction::SwapFrames);
       }
       slot_card(ui, id.with("last"), refs.last_frame.as_ref(), "Last frame", 6.0, ImageSlot::LastFrame, library, cache, &mut actions);
@@ -198,7 +199,7 @@ fn slot_card(ui: &mut Ui, id: Id, item: Option<&RefMedia>, label: &str, tilt: f3
           }
         }
         let (label_rect, _) = ui.allocate_exact_size(vec2(CARD, 10.0), Sense::hover());
-        ui.painter().text(label_rect.center(), Align2::CENTER_CENTER, label, FontId::new(9.0, theme::medium()), theme::MUTED);
+        ui.painter().text(label_rect.center(), Align2::CENTER_CENTER, tr(label), FontId::new(9.0, theme::medium()), theme::MUTED);
       },
       None => {
         let resp = add_tile(ui, id, label, tilt);
@@ -220,9 +221,9 @@ fn expanded_panel(ui: &mut Ui, id: Id, refs: &References, items: &[&RefMedia], o
   if items.len() > 1 {
     ui.horizontal(|ui| {
       let n = items.len();
-      ui.label(egui::RichText::new(format!("{n} reference{}", if n == 1 { "" } else { "s" })).size(11.0).family(theme::medium()).color(theme::MUTED));
+      ui.label(egui::RichText::new(trf(if n == 1 { "{0} reference" } else { "{0} references" }, &[&n])).size(11.0).family(theme::medium()).color(theme::MUTED));
       ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-        let resp = ui.add(egui::Button::new(egui::RichText::new("Clear all").size(11.0)).frame(false));
+        let resp = ui.add(egui::Button::new(egui::RichText::new(tr("Clear all")).size(11.0)).frame(false));
         if resp.on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
           actions.push(DeckAction::ClearAll);
         }
@@ -357,7 +358,7 @@ fn remove_button(ui: &mut Ui, id: Id, card: Rect, card_hovered: bool) -> bool {
   let fill = if resp.hovered() { theme::fade(theme::DANGER, 0.7) } else { Color32::from_black_alpha(128) };
   ui.painter().circle_filled(rect.center(), 10.0, fill);
   icons::paint(ui.painter(), rect.shrink(5.0), Icon::X, Color32::WHITE);
-  resp.on_hover_text("Remove").on_hover_cursor(egui::CursorIcon::PointingHand).clicked()
+  resp.on_hover_text(tr("Remove")).on_hover_cursor(egui::CursorIcon::PointingHand).clicked()
 }
 
 /// The dashed "+" card that adds a reference (straightens and grows on hover).
@@ -381,7 +382,7 @@ fn paint_dashed_tile(painter: &egui::Painter, rect: Rect, tilt: f32, hovered: bo
   match label {
     Some(label) => {
       icons::paint(painter, Rect::from_center_size(c - vec2(0.0, 6.0), vec2(18.0, 18.0)), Icon::Plus, theme::fade(theme::INK, 0.8));
-      painter.text(c + vec2(0.0, 12.0), Align2::CENTER_CENTER, label, FontId::new(8.5, theme::medium()), theme::fade(theme::INK, 0.7));
+      painter.text(c + vec2(0.0, 12.0), Align2::CENTER_CENTER, tr(label), FontId::new(8.5, theme::medium()), theme::fade(theme::INK, 0.7));
     },
     None => icons::paint(painter, Rect::from_center_size(c, vec2(20.0, 20.0)), Icon::Plus, theme::fade(theme::INK, 0.8)),
   }
@@ -447,7 +448,7 @@ fn hover_menu(ui: &Ui, id: Id, trigger: &Response, groups: &[MenuGroup], actions
       for group in groups {
         if show_groups {
           ui.horizontal(|ui| {
-            ui.label(egui::RichText::new(group.kind.noun().to_uppercase()).size(10.0).family(theme::semibold()).color(theme::FAINT));
+            ui.label(egui::RichText::new(tr(group.kind.noun()).to_uppercase()).size(10.0).family(theme::semibold()).color(theme::FAINT));
             if let Some(hint) = &group.hint {
               ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 ui.label(egui::RichText::new(hint).size(10.0).family(theme::medium()).color(theme::FAINT));
@@ -476,7 +477,7 @@ fn menu_entry(ui: &mut Ui, icon: Icon, label: &str) -> bool {
     p.rect_filled(rect, theme::RADIUS, theme::WASH_HOVER);
   }
   icons::paint(p, Rect::from_center_size(pos2(rect.left() + 17.0, rect.center().y), vec2(14.0, 14.0)), icon, theme::fade(theme::INK, 0.6));
-  p.text(pos2(rect.left() + 34.0, rect.center().y), Align2::LEFT_CENTER, label, FontId::new(13.0, theme::medium()), theme::INK);
+  p.text(pos2(rect.left() + 34.0, rect.center().y), Align2::LEFT_CENTER, tr(label), FontId::new(13.0, theme::medium()), theme::INK);
   resp.on_hover_cursor(egui::CursorIcon::PointingHand).clicked()
 }
 

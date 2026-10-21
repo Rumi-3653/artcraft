@@ -14,6 +14,7 @@ use crate::backend::providers::Provider;
 use crate::backend::{EnqueueMeta, Modality};
 use crate::feed::store::FeedStore;
 use crate::feed::types::MediaKind;
+use crate::i18n::{tr, trf};
 use crate::models::{self, AudioCaps, Catalog, DEFAULT_AUDIO_MODEL, MUSICAL_KEYS, ModelInfo};
 use crate::pages::common::{self, AppRequest, CostState, Env};
 use crate::prompt_box::deck::cover_uv;
@@ -221,7 +222,7 @@ impl CreateAudioPage {
       self.make_room_for_image(env);
       common::upload_path(env, &mut self.refs, path, RefKind::Image, ImageSlot::Reference);
     } else if !paths.is_empty() {
-      env.toasts.error(format!("Only {} files can be added here", accepted_kinds(m)));
+      env.toasts.error(trf("Only {0} files can be added here", &[&accepted_kinds(m)]));
     }
   }
 
@@ -236,7 +237,7 @@ impl CreateAudioPage {
     }
     let free = m.audio_refs_max.saturating_sub(self.refs.audios.len());
     if paths.len() > free {
-      env.toasts.error(format!("Max {} audio track{}", m.audio_refs_max, if m.audio_refs_max == 1 { "" } else { "s" }));
+      env.toasts.error(trf(if m.audio_refs_max == 1 { "Max {0} audio track" } else { "Max {0} audio tracks" }, &[&m.audio_refs_max]));
     }
     if free == 0 {
       return;
@@ -307,7 +308,7 @@ impl CreateAudioPage {
       return;
     };
     if self.missing_required_ref(m) {
-      env.toasts.error(format!("{} needs an audio track to work from \u{2014} add one first", m.name));
+      env.toasts.error(trf("{0} needs an audio track to work from \u{2014} add one first", &[&m.name]));
       return;
     }
     if !env.signed_in {
@@ -394,7 +395,7 @@ impl CreateAudioPage {
 fn audio_toolbar(ui: &mut Ui, caps: &AudioCaps, s: &mut AudioSettings) {
   let toggles = [(caps.instrumental, &mut s.instrumental, "audio-instrumental", Icon::MicOff, "Instrumental"), (caps.keep_lyrics, &mut s.keep_lyrics, "audio-keep-lyrics", Icon::Mic, "Keep lyrics"), (caps.loopable, &mut s.loopable, "audio-loop", Icon::Repeat, "Loop")];
   for (supported, value, id, icon, label) in toggles {
-    if supported && pickers::toggle(ui, Id::new(id), icon, label, *value, &format!("{label}: {}", if *value { "ON" } else { "OFF" })) {
+    if supported && pickers::toggle(ui, Id::new(id), icon, label, *value, &trf("{0}: {1}", &[&tr(label), &tr(if *value { "ON" } else { "OFF" })])) {
       *value = !*value;
     }
   }
@@ -410,12 +411,12 @@ fn audio_toolbar(ui: &mut Ui, caps: &AudioCaps, s: &mut AudioSettings) {
 fn beat_and_key(ui: &mut Ui, caps: &AudioCaps, s: &mut AudioSettings) {
   let mut parts = Vec::new();
   if caps.bpm {
-    parts.push(s.bpm.map_or_else(|| "Auto BPM".to_owned(), |b| format!("{b} BPM")));
+    parts.push(s.bpm.map_or_else(|| tr("Auto BPM").to_owned(), |b| format!("{b} BPM")));
   }
   if caps.musical_key {
-    parts.push(musical_key(&s.musical_key).2.to_owned());
+    parts.push(tr(musical_key(&s.musical_key).2).to_owned());
   }
-  let label = if parts.is_empty() { "Beat".to_owned() } else { parts.join(" \u{b7} ") };
+  let label = if parts.is_empty() { tr("Beat").to_owned() } else { parts.join(" \u{b7} ") };
   pickers::popover_pill(ui, Id::new("audio-beat"), Leading::Icon(Icon::Drum), &label, "Beat & Key", |ui| {
     ui.set_width(POPOVER_WIDTH);
     widgets::menu_header(ui, "Beat & Key");
@@ -425,7 +426,7 @@ fn beat_and_key(ui: &mut Ui, caps: &AudioCaps, s: &mut AudioSettings) {
           setting_name(ui, "BPM");
           ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             setting_value(ui, &s.bpm.map_or_else(|| "Auto".to_owned(), |b| b.to_string()));
-            if s.bpm.is_some() && ui.add(egui::Button::new(egui::RichText::new("Auto").size(11.5).color(theme::ACCENT_INK)).frame(false)).on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
+            if s.bpm.is_some() && ui.add(egui::Button::new(egui::RichText::new(tr("Auto")).size(11.5).color(theme::ACCENT_INK)).frame(false)).on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
               s.bpm = None;
             }
           });
@@ -502,9 +503,9 @@ fn reference_row(ui: &mut Ui, m: &ModelInfo, refs: &References, playing: Option<
     ui.spacing_mut().item_spacing = vec2(8.0, 6.0);
     if m.audio_refs_max > 0 {
       icons::icon(ui, Icon::Music, 14.0, theme::MUTED);
-      ui.label(egui::RichText::new(format!("Audio Track ({}/{})", refs.audios.len(), m.audio_refs_max)).size(12.5).color(theme::MUTED));
+      ui.label(egui::RichText::new(trf("Audio Track ({0}/{1})", &[&refs.audios.len(), &m.audio_refs_max])).size(12.5).color(theme::MUTED));
       if m.audio.requires_audio_ref && refs.audios.is_empty() {
-        ui.label(egui::RichText::new("required").size(12.5).color(theme::BAD));
+        ui.label(egui::RichText::new(tr("required")).size(12.5).color(theme::BAD));
       }
       for (i, r) in refs.audios.iter().enumerate() {
         audio_tile(ui, i, r, playing == Some(r.id), actions);
@@ -521,7 +522,7 @@ fn reference_row(ui: &mut Ui, m: &ModelInfo, refs: &References, playing: Option<
     }
     if m.image_refs_max > 0 {
       ui.add_space(8.0);
-      ui.label(egui::RichText::new("Image").size(12.5).color(theme::MUTED));
+      ui.label(egui::RichText::new(tr("Image")).size(12.5).color(theme::MUTED));
       match refs.images.first() {
         Some(r) => image_tile(ui, r, image, actions),
         None => {
@@ -540,7 +541,7 @@ fn reference_row(ui: &mut Ui, m: &ModelInfo, refs: &References, playing: Option<
 /// One audio reference (`AudioRefTile`): play / stop, "Audio 1 · 12s", remove.
 fn audio_tile(ui: &mut Ui, index: usize, r: &RefMedia, playing: bool, actions: &mut Vec<RowAction>) {
   let uploading = r.status == RefStatus::Uploading;
-  let text = if uploading { format!("Audio {}", index + 1) } else { format!("Audio {} \u{b7} {}s", index + 1, r.duration_secs.round() as i64) };
+  let text = if uploading { trf("Audio {0}", &[&(index + 1)]) } else { trf("Audio {0} \u{b7} {1}s", &[&(index + 1), &(r.duration_secs.round() as i64)]) };
   let galley = ui.painter().layout_no_wrap(text, FontId::new(12.5, theme::medium()), theme::INK);
   let (rect, _) = ui.allocate_exact_size(vec2(6.0 + 24.0 + 8.0 + galley.size().x + 6.0 + 20.0 + 6.0, theme::CONTROL_H), Sense::hover());
   ui.painter().rect(rect, theme::RADIUS, theme::CONTROLS, Stroke::new(1.0, theme::LINE), egui::StrokeKind::Inside);
@@ -549,7 +550,7 @@ fn audio_tile(ui: &mut Ui, index: usize, r: &RefMedia, playing: bool, actions: &
     icons::paint_spinner(ui, play.shrink(4.0), theme::MUTED);
   } else {
     let resp = ui.interact(play, Id::new(("audio-ref-play", r.id)), Sense::click()).on_hover_cursor(egui::CursorIcon::PointingHand);
-    let label = if playing { "Stop" } else { "Play" };
+    let label = tr(if playing { "Stop" } else { "Play" });
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, label));
     let fill = match (playing, resp.hovered()) {
       (true, _) => theme::ACCENT,
@@ -598,7 +599,7 @@ fn style_row(ui: &mut Ui, style: &mut String) {
   ui.horizontal(|ui| {
     icons::icon(ui, Icon::Tags, 14.0, theme::DIM);
     let clear_w = if style.is_empty() { 0.0 } else { 28.0 };
-    ui.add(egui::TextEdit::singleline(style).id_salt("audio-style").hint_text(STYLE_PLACEHOLDER).frame(egui::Frame::NONE).font(FontId::new(14.0, egui::FontFamily::Proportional)).desired_width(ui.available_width() - clear_w));
+    ui.add(egui::TextEdit::singleline(style).id_salt("audio-style").hint_text(tr(STYLE_PLACEHOLDER)).frame(egui::Frame::NONE).font(FontId::new(14.0, egui::FontFamily::Proportional)).desired_width(ui.available_width() - clear_w));
     if !style.is_empty() {
       let (rect, _) = ui.allocate_exact_size(vec2(20.0, 20.0), Sense::hover());
       if x_button(ui, rect, Id::new("audio-style-clear"), "Clear style", true) {
@@ -610,6 +611,7 @@ fn style_row(ui: &mut Ui, style: &mut String) {
 
 /// A small round × at `rect`, painted while `shown` (it stays clickable for keyboards and tests).
 fn x_button(ui: &mut Ui, rect: Rect, id: Id, label: &str, shown: bool) -> bool {
+  let label = tr(label);
   let resp = ui.interact(rect, id, Sense::click());
   resp.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, label));
   if shown || resp.hovered() {
@@ -622,6 +624,7 @@ fn x_button(ui: &mut Ui, rect: Rect, id: Id, label: &str, shown: bool) -> bool {
 
 /// A selectable chip in the popovers (keys, sample rates): outlined, filled when selected.
 fn choice_chip(ui: &mut Ui, label: &str, selected: bool, width: f32, tooltip: &str) -> Response {
+  let (label, tooltip) = (tr(label), tr(tooltip));
   let (rect, resp) = ui.allocate_exact_size(vec2(width, 28.0), Sense::click());
   let (fill, border) = match (selected, resp.hovered()) {
     (true, _) => (theme::WASH_HOVER, theme::fade(Color32::WHITE, 0.8)),
@@ -650,11 +653,11 @@ fn full_slider<N: egui::emath::Numeric>(ui: &mut Ui, number: &mut N, range: Rang
 }
 
 fn setting_name(ui: &mut Ui, name: &str) {
-  ui.label(egui::RichText::new(name).size(12.0).color(theme::MUTED));
+  ui.label(egui::RichText::new(tr(name)).size(12.0).color(theme::MUTED));
 }
 
 fn setting_value(ui: &mut Ui, value: &str) {
-  ui.label(egui::RichText::new(value).size(12.0).family(theme::semibold()).color(theme::INK));
+  ui.label(egui::RichText::new(tr(value)).size(12.0).family(theme::semibold()).color(theme::INK));
 }
 
 fn padded(ui: &mut Ui, content: impl FnOnce(&mut Ui)) {
@@ -681,18 +684,18 @@ fn hundredths(value: f32) -> f64 {
   (f64::from(value) * 100.0).round() / 100.0
 }
 
-/// "audio", "audio or image" (for the drop toasts).
+/// "audio", "audio or image" (for the drop toasts), translated.
 fn accepted_kinds(m: &ModelInfo) -> String {
-  let kinds: Vec<&str> = [("audio", m.audio_refs_max), ("image", m.image_refs_max)].into_iter().filter(|(_, n)| *n > 0).map(|(k, _)| k).collect();
-  if kinds.is_empty() {
-    "reference".to_owned()
-  } else {
-    kinds.join(" or ")
+  let kinds: Vec<&str> = [("audio", m.audio_refs_max), ("image", m.image_refs_max)].into_iter().filter(|(_, n)| *n > 0).map(|(k, _)| tr(k)).collect();
+  match kinds.as_slice() {
+    [] => tr("reference").to_owned(),
+    [one] => (*one).to_owned(),
+    [first, second, ..] => trf("{0} or {1}", &[first, second]),
   }
 }
 
 fn duration_message() -> String {
-  format!("Total audio duration cannot exceed {}s", MAX_REF_SECS as u32)
+  trf("Total audio duration cannot exceed {0}s", &[&(MAX_REF_SECS as u32)])
 }
 
 /// What a failed generate tells the user: out of credits, an outage, or the server's message.

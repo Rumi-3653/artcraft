@@ -2,6 +2,7 @@
 
 use egui::{Id, Ui};
 
+use crate::i18n::{tr, trf};
 use crate::models::{self, ModelInfo};
 use crate::prompt_box::pickers::{self, OptionLead, PickOption, Trigger};
 use crate::ui::icons::Icon;
@@ -53,5 +54,5 @@ pub fn count(ui: &mut Ui, id: Id, model: &ModelInfo, current: u16, noun: &str) -
     ui.add_enabled_ui(false, |ui| crate::ui::widgets::ghost(ui, Icon::Copy, Some(&current.to_string()), "Number of generations", false));
     return None;
   }
-  pickers::option_picker(ui, id, Trigger::Ghost(Icon::Copy), &format!("No. of {noun}"), "Number of generations", &current, &options)
+  pickers::option_picker(ui, id, Trigger::Ghost(Icon::Copy), &trf("No. of {0}", &[&tr(noun)]), "Number of generations", &current, &options)
 }

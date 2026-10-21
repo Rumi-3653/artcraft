@@ -1,5 +1,7 @@
 //! What the generation feed shows: jobs still running, jobs that failed, and finished media.
 
+use crate::i18n::{tr, trf};
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum MediaKind {
   Image,
@@ -87,18 +89,18 @@ pub fn pending_status(job: &PendingJob, now: i64) -> (u8, String) {
   let estimated = ((elapsed / job.expected_secs.max(1.0)) * 100.0).min(95.0) as u8;
   let progress = job.server_progress.filter(|p| *p > 0).unwrap_or(estimated).min(99);
   if progress >= 95 {
-    return (progress, "Almost done...".to_owned());
+    return (progress, tr("Almost done...").to_owned());
   }
   let left = (job.expected_secs - elapsed).max(1.0) as i64;
   let (h, m, s) = (left / 3600, (left % 3600) / 60, left % 60);
   let label = if h > 0 && m > 0 {
-    format!("~{h}h {m}m")
+    trf("~{0}h {1}m", &[&h, &m])
   } else if h > 0 {
-    format!("~{h}h")
+    trf("~{0}h", &[&h])
   } else if m > 0 {
-    format!("~{m}m")
+    trf("~{0}m", &[&m])
   } else {
-    format!("~{s}s")
+    trf("~{0}s", &[&s])
   };
   (progress, label)
 }
@@ -106,13 +108,13 @@ pub fn pending_status(job: &PendingJob, now: i64) -> (u8, String) {
 /// "just now", "5 minutes ago", … for list rows.
 pub fn time_ago(then: i64, now: i64) -> String {
   let d = (now - then).max(0);
-  let plural = |n: i64, unit: &str| format!("{n} {unit}{} ago", if n == 1 { "" } else { "s" });
+  let ago = |n: i64, one: &str, many: &str| trf(if n == 1 { one } else { many }, &[&n]);
   match d {
-    0..=59 => "just now".to_owned(),
-    60..=3599 => plural(d / 60, "minute"),
-    3600..=86_399 => plural(d / 3600, "hour"),
-    86_400..=2_591_999 => plural(d / 86_400, "day"),
-    2_592_000..=31_535_999 => plural(d / 2_592_000, "month"),
-    _ => plural(d / 31_536_000, "year"),
+    0..=59 => tr("just now").to_owned(),
+    60..=3599 => ago(d / 60, "{0} minute ago", "{0} minutes ago"),
+    3600..=86_399 => ago(d / 3600, "{0} hour ago", "{0} hours ago"),
+    86_400..=2_591_999 => ago(d / 86_400, "{0} day ago", "{0} days ago"),
+    2_592_000..=31_535_999 => ago(d / 2_592_000, "{0} month ago", "{0} months ago"),
+    _ => ago(d / 31_536_000, "{0} year ago", "{0} years ago"),
   }
 }
